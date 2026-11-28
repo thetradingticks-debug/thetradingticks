@@ -1,3 +1,4 @@
+defaults: run: working-directory: Androidrun.
 name: Android Build
 
 on:
