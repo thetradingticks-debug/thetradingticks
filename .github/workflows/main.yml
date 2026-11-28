@@ -1,4 +1,3 @@
-defaults: run: working-directory: Androidrun.
 name: Android Build
 
 on:
@@ -26,8 +25,23 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build with Gradle
+      - name: Run Unit Tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Run Android Lint
+        run: ./gradlew lintDebug
+
+      - name: Build Debug APK
         run: ./gradlew assembleDebug
+
+      - name: Upload Test and Lint Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/reports/lint-results-debug.html
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
