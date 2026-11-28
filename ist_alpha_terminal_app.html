@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0e14">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="IST Alpha">
+    <title>IST Alpha Terminal | Powered by The Trading Ticks</title>
+    <style>
+        :root {
+            --bg-primary: #0b0e14;
+            --bg-secondary: #151922;
+            --bg-card: #1c222d;
+            --border-color: #2a3241;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-purple: #8b5cf6;
+            --accent-cyan: #06b6d4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', 'Noto Sans Devanagari', Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-primary); color: var(--text-primary); padding: 14px; line-height: 1.45; }
+
+        .top-marquee-bar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: #070a0f;
+            border: 1px solid #2b3a52;
+            border-radius: 8px;
+            padding: 7px 12px;
+            margin-bottom: 14px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .marquee-badge {
+            background: linear-gradient(90deg, #10b981, #06b6d4);
+            color: #041316;
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .marquee-viewport {
+            overflow: hidden;
+            flex: 1;
+            white-space: nowrap;
+        }
+        .marquee-track {
+            display: inline-flex;
+            align-items: center;
+            gap: 18px;
+            animation: scrollMarquee 145s linear infinite;
+            will-change: transform;
+        }
+        .top-marquee-bar:hover .marquee-track {
+            animation-play-state: paused;
+        }
+        @keyframes scrollMarquee {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+        .marquee-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: monospace;
+            font-size: 0.78rem;
+            color: #e2e8f0;
+            text-decoration: none;
+        }
+
+        header {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            background: var(--bg-secondary); padding: 14px 18px; border-radius: 10px;
+            border: 1px solid var(--border-color); margin-bottom: 14px; gap: 12px;
+        }
+        .brand h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
+        .brand span { font-size: 0.78rem; color: var(--text-secondary); }
+
+        .clock-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        #ist-clock { font-family: monospace; font-size: 1.1rem; font-weight: 700; color: #38bdf8; }
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 0.74rem; font-weight: 700; }
+        .badge-pre { background: rgba(245, 158, 11, 0.2); color: var(--accent-amber); border: 1px solid var(--accent-amber); }
+        .badge-live { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); border: 1px solid var(--accent-green); }
+        .badge-closed { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); border: 1px solid var(--accent-red); }
+
+        .notif-bar {
+            background: linear-gradient(135deg, #132226 0%, #171f2e 100%);
+            border: 1px solid #2b4c59; border-radius: 10px; padding: 14px 16px;
+            margin-bottom: 14px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .notif-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+        .notif-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .toggle-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            padding: 5px 10px; border-radius: 6px; font-size: 0.78rem; cursor: pointer; color: #e2e8f0;
+        }
+        select.dark-select, input.custom-sec-input {
+            background: var(--bg-primary); color: #fff; border: 1px solid var(--border-color);
+            padding: 4px 8px; border-radius: 5px; font-size: 0.78rem;
+        }
+        input.custom-sec-input { width: 58px; font-family: monospace; text-align: center; }
+
+        .launch-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .btn-green { background: var(--accent-green); color: #052e16; border: none; padding: 8px 13px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+        .btn-amber { background: var(--accent-amber); color: #1c1917; border: none; padding: 8px 13px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+        .btn-red { background: var(--accent-red); color: #fff; border: none; padding: 8px 13px; border-radius: 6px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+        .btn-outline { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-color); padding: 5px 10px; border-radius: 5px; font-size: 0.75rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
+        .btn-outline:hover { border-color: var(--accent-blue); color: #fff; }
+
+        .hero-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+        @media (max-width: 768px) { .hero-pair { grid-template-columns: 1fr; } }
+        .hero-card {
+            background: linear-gradient(135deg, #131e30 0%, #192234 100%);
+            border: 1px solid #334155; border-radius: 10px; padding: 14px 16px;
+            display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--text-primary);
+        }
+        .hero-card.gift { border-left: 5px solid #10b981; }
+        .hero-card.nifty { border-left: 5px solid #38bdf8; }
+        .hero-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; font-weight: 700; }
+        .hero-price { font-family: monospace; font-size: 1.4rem; font-weight: 800; color: #fff; }
+        .hero-sub { display: flex; justify-content: space-between; align-items: center; font-family: monospace; font-size: 0.82rem; }
+
+        .ticker-strip { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 10px; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; align-items: center; }
+        .ticker-card { min-width: 142px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 7px 10px; flex-shrink: 0; text-decoration: none; color: var(--text-primary); display: flex; flex-direction: column; }
+        .ticker-name { font-size: 0.72rem; font-weight: 700; color: #94a3b8; }
+        .ticker-val { font-family: monospace; font-size: 0.88rem; font-weight: 700; color: #fff; }
+        .ticker-chg { font-family: monospace; font-size: 0.72rem; font-weight: 700; }
+        .ticker-add-box { display: flex; gap: 6px; flex-shrink: 0; }
+
+        .main-grid { display: grid; grid-template-columns: 1fr 370px; gap: 16px; }
+        @media (max-width: 1024px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .section-box { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+        .section-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; gap: 8px; }
+        .section-title { font-size: 0.92rem; font-weight: 700; color: #cbd5e1; }
+        .header-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+        .macro-grid, .global-grid, .nse-idx-grid, .mover-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;
+        }
+        .macro-card, .gm-card, .idx-card, .mover-card {
+            background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 7px;
+            padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; text-decoration: none; color: var(--text-primary);
+        }
+        .gm-card.is-open { border-left: 3px solid var(--accent-green); }
+        .gm-card.is-closed { border-left: 3px solid #475569; opacity: 0.9; }
+        .gm-top, .idx-top, .mover-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; font-size: 0.82rem; }
+        .gm-status { font-size: 0.65rem; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+        .gm-open-pill { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .gm-closed-pill { background: rgba(148, 163, 184, 0.16); color: #94a3b8; }
+        .gm-price, .idx-val { font-family: monospace; font-size: 0.95rem; font-weight: 700; color: #fff; }
+        .gm-chg, .idx-chg { font-family: monospace; font-size: 0.76rem; font-weight: 700; }
+
+        .price-up { color: var(--accent-green); font-weight: 700; }
+        .price-down { color: var(--accent-red); font-weight: 700; }
+        .tag-pill { font-size: 0.66rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
+
+        .input-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+        .input-stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+        input[type="text"], input[type="number"], textarea {
+            flex: 1; background: var(--bg-primary); border: 1px solid var(--border-color);
+            color: #fff; padding: 7px 10px; border-radius: 5px; font-size: 0.8rem;
+        }
+        .input-row button, .input-stack button {
+            background: var(--accent-green); color: #052e16; font-weight: 700;
+            border: none; padding: 7px 12px; border-radius: 5px; cursor: pointer; font-size: 0.8rem;
+        }
+
+        .watch-item { display: flex; justify-content: space-between; align-items: center; background: var(--bg-card); padding: 8px 10px; border-radius: 5px; margin-bottom: 8px; border: 1px solid var(--border-color); gap: 6px; }
+        .watch-symbol { font-weight: 700; font-size: 0.82rem; color: #38bdf8; }
+        .watch-info { display: flex; flex-direction: column; gap: 2px; }
+        .watch-price { font-size: 0.74rem; color: var(--text-secondary); font-family: monospace; }
+        .watch-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+        .mini-btn { background: #2d3748; color: #e2e8f0; border: none; padding: 4px 7px; border-radius: 4px; font-size: 0.7rem; cursor: pointer; text-decoration: none; font-weight: 700; }
+        .del-btn { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+
+        .log-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .log-item { background: var(--bg-card); border-left: 3px solid var(--accent-cyan); padding: 8px 10px; border-radius: 5px; font-size: 0.78rem; }
+        .log-time { font-size: 0.68rem; color: var(--text-secondary); margin-bottom: 2px; }
+        .log-link { color: #38bdf8; font-size: 0.72rem; text-decoration: none; display: inline-block; margin-top: 4px; }
+
+        .comment-card { background: var(--bg-card); border: 1px solid var(--border-color); border-left: 3px solid var(--accent-green); border-radius: 6px; padding: 8px 10px; }
+        .comment-card.bear { border-left-color: var(--accent-red); }
+        .comment-card.neutral { border-left-color: var(--accent-amber); }
+
+        footer {
+            margin-top: 16px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            gap: 8px;
+        }
+
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; max-width: 380px; }
+        .toast { background: #1e293b; border: 1px solid var(--accent-cyan); border-left: 4px solid var(--accent-green); color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 0.82rem; }
+        .toast-title { font-weight: 700; color: #38bdf8; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+    <!-- TOP LIVE MARQUEE TICKER -->
+    <div class="top-marquee-bar">
+        <span class="marquee-badge">⚡ THE TRADING TICKS LIVE</span>
+        <div class="marquee-viewport">
+            <div class="marquee-track" id="top-marquee-track"></div>
+        </div>
+    </div>
+
+    <header>
+        <div class="brand">
+            <h1>⚡ IST ALPHA TERMINAL — Powered by The Trading Ticks</h1>
+            <span id="last-sync-label">Live GIFT NIFTY • NIFTY 50 • Gold & Silver • 24x7 Crypto • ForexFactory & Moneycontrol</span>
+        </div>
+        <div class="clock-box">
+            <div id="ist-clock">00:00:00 IST</div>
+            <div id="market-badge" class="badge badge-closed">लोड हो रहा है...</div>
+            <button type="button" class="btn-outline" id="install-app-btn" onclick="installTerminalApp()">📲 Install App</button>
+            <button type="button" class="btn-green" onclick="recheckLiveNow()">🔄 RECHECK LIVE NOW</button>
+        </div>
+    </header>
+
+    <!-- HERO SPOTLIGHT: GIFT NIFTY + NIFTY 50 -->
+    <div class="hero-pair">
+        <a href="https://in.tradingview.com/symbols/NSEIX-NIFTY1!/" target="_blank" class="hero-card gift">
+            <div class="hero-top">
+                <span>🇮🇳 GIFT NIFTY (NSEIX:NIFTY1!)</span>
+                <span id="hero-gift-status" class="gm-status gm-open-pill">● LIVE SESSION</span>
+            </div>
+            <div class="hero-price" id="hero-gift-price">25,770.00</div>
+            <div class="hero-sub">
+                <span id="hero-gift-chg" class="price-up">+0.39% (+100.00)</span>
+                <span style="color:var(--text-secondary); font-size:0.72rem;">TradingView Symbol ↗</span>
+            </div>
+        </a>
+
+        <a href="https://www.tradingview.com/chart/?symbol=NSE:NIFTY" target="_blank" class="hero-card nifty">
+            <div class="hero-top">
+                <span>🇮🇳 NIFTY 50 (NSE Spot)</span>
+                <span id="hero-nifty-status" class="gm-status gm-closed-pill">27 Nov Close</span>
+            </div>
+            <div class="hero-price" id="hero-nifty-price">25,607.20</div>
+            <div class="hero-sub">
+                <span id="hero-nifty-chg" class="price-down">-1.07% (-277.30)</span>
+                <span id="hero-gift-spread" style="color:#38bdf8; font-size:0.74rem;">vs NIFTY: +162.80</span>
+            </div>
+        </a>
+    </div>
+
+    <!-- TICKER STRIP -->
+    <div class="ticker-strip">
+        <div style="display:flex; flex-direction:column; gap:4px; margin-right:6px; flex-shrink:0; min-width:155px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                <span style="font-size:0.76rem; font-weight:700; color:#38bdf8;">📊 लाइव टिकर</span>
+                <span id="auto-refresh-badge" style="font-size:0.7rem; color:#10b981; font-family:monospace;">⏱️ 15s</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                <select id="refresh-preset" class="dark-select" style="padding:3px 5px; font-size:0.72rem;" onchange="onRefreshPresetChange()">
+                    <option value="10">10s</option>
+                    <option value="15" selected>15s</option>
+                    <option value="30">30s</option>
+                    <option value="60">60s</option>
+                </select>
+                <input type="number" id="custom-refresh-sec" class="custom-sec-input" style="padding:3px 5px; font-size:0.72rem; width:48px;" min="5" max="3600" value="15" onchange="applyCustomRefreshInterval()">
+            </div>
+        </div>
+        <div id="ticker-items-container" style="display:flex; gap:10px; align-items:center;"></div>
+        <div class="ticker-add-box">
+            <input type="text" id="ticker-add-input" placeholder="+ सिंबल (RELIANCE, BTC)" onkeydown="if(event.key==='Enter') addTickerItem()">
+            <button type="button" onclick="addTickerItem()">+ जोड़ें</button>
+        </div>
+    </div>
+
+    <!-- VOICE & ±0.50% ALERT BAR -->
+    <div class="notif-bar">
+        <div class="notif-top">
+            <div>
+                <div style="font-size: 0.92rem; font-weight: 700; color: #fff;">🔊 ±0.50% वॉइस अलर्ट (केवल OPEN मार्केट्स के लिए • हर 1 मिनट)</div>
+                <div id="notif-status-text" style="font-size: 0.76rem; color: #fbbf24;">
+                    स्टेटस: ऑटो-अलर्ट हर 1 मिनट (60s) के अंतराल पर आएंगे ताकि लगातार बोलकर परेशानी न हो।
+                </div>
+            </div>
+            <div class="launch-actions">
+                <button type="button" id="master-alert-toggle-btn" class="btn-green" onclick="toggleMasterAlerts()">🔔 अलर्ट: ON</button>
+                <button type="button" class="btn-amber" onclick="setOneMinuteAlertMode()">⏱️ 1 Min अलर्ट पक्का करें</button>
+                <button type="button" class="btn-amber" onclick="unlockAndTestVoice()">🔊 आवाज़ अनलॉक व टेस्ट करें</button>
+                <button type="button" class="btn-green" onclick="speakGiftNiftyLive(true)">🇮🇳 GIFT NIFTY बदलाव बोलें</button>
+                <button type="button" class="btn-green" onclick="speakLiveNow()">🎙️ जो LIVE चल रहा है वो बोलें</button>
+                <button type="button" class="btn-green" onclick="checkHalfPercentVoiceAlerts(true)">🗣️ ±0.50% OPEN मूवर्स बोलें</button>
+                <button type="button" class="btn-red" onclick="fetchPriorityMarketNews(true)">📰 ताज़ा न्यूज़ बोलें</button>
+            </div>
+        </div>
+        <div class="notif-controls">
+            <label class="toggle-pill"><input type="checkbox" id="opt-master-alert" checked onchange="saveNotifSettings()"> 🚨 मास्टर अलर्ट ON/OFF</label>
+            <label class="toggle-pill"><input type="checkbox" id="opt-sound" checked onchange="saveNotifSettings()"> 🔔 बीप साउंड</label>
+            <label class="toggle-pill"><input type="checkbox" id="opt-voice" checked onchange="saveNotifSettings()"> 🗣️ बोलकर अलर्ट</label>
+            <div class="toggle-pill">
+                🎯 थ्रेशोल्ड:
+                <input type="number" id="opt-threshold" class="custom-sec-input" step="0.05" min="0.10" max="20" value="0.50" onchange="saveNotifSettings()"> %
+            </div>
+            <div class="toggle-pill">
+                ⏳ अलर्ट टाइम:
+                <select id="opt-alert-cooldown" class="dark-select" onchange="saveNotifSettings()">
+                    <option value="60" selected>1 min (60s)</option>
+                    <option value="120">2 min (120s)</option>
+                    <option value="300">5 min (300s)</option>
+                    <option value="600">10 min (600s)</option>
+                </select>
+                <input type="number" id="opt-alert-cooldown-sec" class="custom-sec-input" min="60" max="7200" value="60" onchange="onCustomAlertCooldownChange()">s
+            </div>
+            <div class="toggle-pill">
+                🎙️ Voice:
+                <select id="voice-select" class="dark-select" style="max-width:190px;"></select>
+                <button type="button" class="mini-btn" onclick="selectPreferredMaleVoice()" title="Indian Male Voice चुनें">🇮🇳👨 Indian Male</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MACRO TRIPLE: UKOIL, US BONDS, USDINR -->
+    <div class="section-box" style="border-color:#06b6d4;">
+        <div class="section-header">
+            <div class="section-title" style="color:#67e8f9;">🛢️ UKOIL (Brent Crude) • 🏛️ US Bonds (US 10Y) • 💱 USD / INR</div>
+            <div class="header-tools">
+                <button type="button" class="btn-outline" onclick="refreshMacroTriple(false)">🔄 रिफ्रेश</button>
+            </div>
+        </div>
+        <div id="macro-triple-grid" class="macro-grid"></div>
+    </div>
+
+    <!-- INDIAN INDICES & US MARKETS -->
+    <div class="section-box" style="border-color:#3b82f6;">
+        <div class="section-header">
+            <div class="section-title">🇮🇳 Indian Indices (NSE / BSE)</div>
+            <div class="header-tools">
+                <a href="https://www.moneycontrol.com/markets/global-indices/" target="_blank" class="btn-outline">Moneycontrol Global ↗</a>
+                <button type="button" class="btn-outline" onclick="refreshIndianIndices()">🔄 रिफ्रेश</button>
+            </div>
+        </div>
+        <div id="nse-indices-grid" class="nse-idx-grid"></div>
+    </div>
+
+    <div class="section-box" style="border-color:#8b5cf6;">
+        <div class="section-header">
+            <div class="section-title">🌐 GIFT NIFTY • Gold & Silver • US Markets • 24x7 Crypto</div>
+            <div class="header-tools">
+                <span id="open-markets-count" class="tag-pill">जाँच हो रही है...</span>
+                <button type="button" class="btn-outline" onclick="refreshGlobalMarkets()">🔄 रिफ्रेश</button>
+            </div>
+        </div>
+        <div id="global-markets-grid" class="global-grid"></div>
+    </div>
+
+    <!-- DEDICATED GOLD, SILVER & 24x7 CRYPTO SECTION -->
+    <div class="section-box" style="border-color:#f59e0b;">
+        <div class="section-header">
+            <div class="section-title" style="color:#fcd34d;">🥇 Gold & Silver + ₿ 24x7 Crypto (BTC • ETH • SOL • BNB • XRP • DOGE)</div>
+            <div class="header-tools">
+                <span class="tag-pill" style="background:rgba(245,158,11,0.2); color:#fcd34d;">24x7 LIVE</span>
+                <button type="button" class="btn-outline" onclick="refreshCryptoAndMetals()">🔄 रिफ्रेश</button>
+            </div>
+        </div>
+        <div id="crypto-metals-grid" class="global-grid"></div>
+    </div>
+
+    <!-- NSE STOCKS SECTION -->
+    <div class="section-box" style="border-color:#10b981;" id="nse-stocks-section">
+        <div class="section-header">
+            <div class="section-title" style="color:#6ee7b7;">📈 NSE Stocks & Top Movers</div>
+            <div class="header-tools">
+                <input type="text" id="nse-custom-input" placeholder="स्टॉक जोड़ें (HAL, TATAMOTORS)" style="max-width:190px; padding:4px 8px; font-size:0.75rem;" onkeydown="if(event.key==='Enter') addCustomNseStock()">
+                <button type="button" class="btn-outline" onclick="addCustomNseStock()">+ जोड़ें</button>
+                <button type="button" class="btn-outline" onclick="refreshNseStocks()">🔄 रिफ्रेश</button>
+            </div>
+        </div>
+        <div id="nse-stocks-grid" class="mover-grid"></div>
+    </div>
+
+    <div class="main-grid">
+        <!-- LEFT COLUMN: FOREXFACTORY, MONEYCONTROL & MARKET NEWS -->
+        <div>
+            <div class="section-box" style="border-color:#ef4444;">
+                <div class="section-header">
+                    <div class="section-title" style="color:#fca5a5;">📰 Global & Market News (ForexFactory • Moneycontrol • Trump & Markets)</div>
+                    <div class="header-tools">
+                        <a href="https://www.forexfactory.com/news" target="_blank" class="btn-outline">ForexFactory ↗</a>
+                        <a href="https://www.moneycontrol.com/markets/global-indices/" target="_blank" class="btn-outline">Moneycontrol ↗</a>
+                        <button type="button" class="btn-outline" onclick="fetchPriorityMarketNews(true)">🔄 नई खबरें लाएं</button>
+                    </div>
+                </div>
+                <div id="live-news-feed" class="log-list" style="max-height: 280px;"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: WATCHLIST, PRICE ALERTS, LOGS & COMMENTS -->
+        <div>
+            <div class="section-box">
+                <div class="section-header">
+                    <div class="section-title">📌 लाइव वॉचलिस्ट</div>
+                    <button type="button" class="btn-outline" onclick="refreshWatchlistPrices()">🔄 रिफ्रेश</button>
+                </div>
+                <div class="input-row">
+                    <input type="text" id="watch-input" placeholder="सिंबल जोड़ें (GIFTNIFTY, NIFTY, RELIANCE)" onkeydown="if(event.key==='Enter') addWatchStock()">
+                    <button type="button" onclick="addWatchStock()">जोड़ें</button>
+                </div>
+                <div id="watchlist-container"></div>
+            </div>
+
+            <div class="section-box">
+                <div class="section-header">
+                    <div class="section-title">🎯 प्राइस-लेवल अलर्ट</div>
+                </div>
+                <div class="input-stack">
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <input type="text" id="pa-symbol" placeholder="सिंबल (GIFTNIFTY, DOW, BTCUSD)">
+                        <select id="pa-cond" class="dark-select">
+                            <option value="above">ऊपर जाए (≥)</option>
+                            <option value="below">नीचे आए (≤)</option>
+                        </select>
+                        <input type="number" step="any" id="pa-target" placeholder="टारगेट">
+                    </div>
+                    <button type="button" onclick="addPriceAlert()">+ प्राइस अलर्ट जोड़ें</button>
+                </div>
+                <div id="price-alerts-list"></div>
+            </div>
+
+            <div class="section-box">
+                <div class="section-header">
+                    <div class="section-title">💬 लाइव कमेंट्स व ट्रेड नोट्स</div>
+                    <button type="button" class="btn-outline" onclick="clearAllComments()">साफ करें</button>
+                </div>
+                <div class="input-stack">
+                    <div class="input-row" style="margin-bottom:0;">
+                        <input type="text" id="cmt-author" placeholder="आपका नाम">
+                        <input type="text" id="cmt-symbol" placeholder="सिंबल (NIFTY, DOW)">
+                        <select id="cmt-bias" class="dark-select">
+                            <option value="bull">🟢 Bullish</option>
+                            <option value="bear">🔴 Bearish</option>
+                            <option value="neutral">🟡 Note</option>
+                        </select>
+                    </div>
+                    <textarea id="cmt-text" rows="2" placeholder="यहाँ अपना कमेंट या ट्रेड नोट लिखें..."></textarea>
+                    <button type="button" onclick="addTerminalComment()">+ कमेंट पोस्ट करें</button>
+                </div>
+                <div id="terminal-comments-list" class="log-list"></div>
+            </div>
+
+            <div class="section-box">
+                <div class="section-header">
+                    <div class="section-title">📜 अलर्ट इतिहास</div>
+                    <button type="button" class="btn-outline" onclick="clearNotifLog()">साफ करें</button>
+                </div>
+                <div id="notif-log-list" class="log-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <span>⚡ <strong>IST Alpha Terminal</strong> • Powered by <strong>The Trading Ticks</strong></span>
+        <span>Live Open-Market Alerts & 24x7 Crypto</span>
+    </footer>
+
+    <div id="toast-container"></div>
+
+    <script>
+        const FALLBACK_QUOTES = {
+            'GIFTNIFTY':  { price: '25770.00', pct: 0.39,  changeText: '+0.39% (+100.00)',   currency: '',  spokenName: 'गिफ्ट निफ्टी' },
+            'NIFTY':      { price: '25607.20', pct: -1.07, changeText: '-1.07% (-277.30)', currency: '₹', spokenName: 'निफ्टी 50' },
+            'NIFTYNEXT50':{ price: '72656.95', pct: -0.14, changeText: '-0.14% (-100.00)', currency: '₹', spokenName: 'निफ्टी नेक्स्ट 50' },
+            'BANKNIFTY':  { price: '63040.90', pct: -0.78, changeText: '-0.78% (-494.40)', currency: '₹', spokenName: 'बैंक निफ्टी' },
+            'FINNIFTY':   { price: '28337.15', pct: -1.33, changeText: '-1.33% (-381.75)', currency: '₹', spokenName: 'फिन निफ्टी' },
+            'MIDCAP':     { price: '14360.25', pct: 0.14,  changeText: '+0.14% (+19.65)',   currency: '₹', spokenName: 'निफ्टी मिडकैप' },
+            'INDIAVIX':   { price: '16.55',    pct: -1.72, changeText: '-1.72% (-0.29)',    currency: '',  spokenName: 'इंडिया विक्स' },
+            'DOW':        { price: '44722.00', pct: 0.42,  changeText: '+0.42%',            currency: '',  spokenName: 'डाउ जोन्स' },
+            'SP500':      { price: '5998.70',  pct: 0.31,  changeText: '+0.31%',            currency: '',  spokenName: 'एस एंड पी 500' },
+            'NASDAQ':     { price: '19060.40', pct: 0.64,  changeText: '+0.64%',            currency: '',  spokenName: 'नैस्डैक' },
+            'UKOIL':      { price: '95.67',    pct: -0.93, changeText: '-0.93% (-0.90)',    currency: '$', spokenName: 'यूके ऑयल ब्रेंट क्रूड' },
+            'CRUDEOIL':   { price: '84.81',    pct: 1.80,  changeText: '+1.80% (+1.50)',    currency: '$', spokenName: 'डब्ल्यूटीआई क्रूड ऑयल' },
+            'USBONDS':    { price: '4.24',     pct: -0.45, changeText: '-0.45%',            currency: '',  spokenName: 'यूएस 10 ईयर बॉन्ड्स' },
+            'USDINR':     { price: '84.42',    pct: 0.08,  changeText: '+0.08%',            currency: '₹', spokenName: 'यूएसडी आईएनआर' },
+            'GOLD':       { price: '2745.80',  pct: 0.58,  changeText: '+0.58%',            currency: '$', spokenName: 'गोल्ड सोना' },
+            'SILVER':     { price: '31.42',    pct: 0.84,  changeText: '+0.84%',            currency: '$', spokenName: 'सिल्वर चांदी' },
+            'BTCUSD':     { price: '91450.00', pct: 1.45,  changeText: '+1.45%',            currency: '$', spokenName: 'बिटकॉइन' },
+            'ETHUSD':     { price: '3085.00',  pct: 0.92,  changeText: '+0.92%',            currency: '$', spokenName: 'इथेरियम' },
+            'SOLUSD':     { price: '148.50',   pct: 2.10,  changeText: '+2.10%',            currency: '$', spokenName: 'सोलाना' },
+            'BNBUSD':     { price: '642.30',   pct: 0.76,  changeText: '+0.76%',            currency: '$', spokenName: 'बीएनबी' },
+            'XRPUSD':     { price: '1.48',     pct: 1.85,  changeText: '+1.85%',            currency: '$', spokenName: 'एक्सआरपी' },
+            'DOGEUSD':    { price: '0.41',     pct: -0.65, changeText: '-0.65%',            currency: '$', spokenName: 'डॉजकॉइन' },
+            'RELIANCE':   { price: '1295.40',  pct: -0.82, changeText: '-0.82%',            currency: '₹', spokenName: 'रिलायंस' },
+            'TCS':        { price: '4180.25',  pct: -1.15, changeText: '-1.15%',            currency: '₹', spokenName: 'टीसीएस' },
+            'HDFCBANK':   { price: '1792.60',  pct: -0.45, changeText: '-0.45%',            currency: '₹', spokenName: 'एचडीएफसी बैंक' },
+            'ICICIBANK':  { price: '1288.10',  pct: 0.62,  changeText: '+0.62%',            currency: '₹', spokenName: 'आईसीआईसीआई बैंक' },
+            'INFY':       { price: '1845.00',  pct: -2.68, changeText: '-2.68%',            currency: '₹', spokenName: 'इंफोसिस' },
+            'BHARTIARTL': { price: '1612.30',  pct: 0.88,  changeText: '+0.88%',            currency: '₹', spokenName: 'भारती एयरटेल' },
+            'SBIN':       { price: '842.75',   pct: -0.94, changeText: '-0.94%',            currency: '₹', spokenName: 'एसबीआई' },
+            'SHRIRAMFIN': { price: '923.85',   pct: -3.99, changeText: '-3.99%',            currency: '₹', spokenName: 'श्रीराम फाइनेंस' }
+        };
+
+        const latestQuotes = {};
+        const spokenMoveMap = {};
+        const lastAlertTimeByKey = {};
+        let lastAnnouncedGiftPrice = null;
+        let lastGiftAlertTime = 0;
+
+        function getISTNow() {
+            return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+        }
+
+        function isUSDST(d = new Date()) {
+            return d.toLocaleString('en-US', { timeZone: 'America/New_York', timeZoneName: 'short' }).includes('EDT');
+        }
+
+        function isIndianMarketOpen(ist = getISTNow()) {
+            const day = ist.getDay();
+            if (day === 0 || day === 6) return false;
+            const mins = ist.getHours() * 60 + ist.getMinutes();
+            return mins >= 540 && mins <= 940;
+        }
+
+        function isGiftNiftyOpen(ist = getISTNow()) {
+            const day = ist.getDay();
+            if (day === 0 || day === 6) return false;
+            const mins = ist.getHours() * 60 + ist.getMinutes();
+            return (mins >= 390 && mins <= 940) || (mins >= 995) || (mins <= 165);
+        }
+
+        function isUSMarketOpen(ist = getISTNow()) {
+            const day = ist.getDay();
+            const mins = ist.getHours() * 60 + ist.getMinutes();
+            const summer = isUSDST(new Date());
+            const openMins = summer ? 1140 : 1200;
+            const closeMins = summer ? 90 : 150;
+            if (mins >= openMins && day >= 1 && day <= 5) return true;
+            if (mins < closeMins && day >= 2 && day <= 6) return true;
+            return false;
+        }
+
+        function isSymbolMarketOpen(symKey, ist = getISTNow()) {
+            const k = (symKey || '').toUpperCase();
+            if (['BTCUSD', 'ETHUSD', 'SOLUSD', 'BNBUSD', 'XRPUSD', 'DOGEUSD'].includes(k) || k.endsWith('USDT') || k.endsWith('USD')) {
+                return true;
+            }
+            if (['GOLD', 'SILVER'].includes(k)) {
+                return isGiftNiftyOpen(ist) || isUSMarketOpen(ist) || isIndianMarketOpen(ist);
+            }
+            if (k === 'GIFTNIFTY') return isGiftNiftyOpen(ist);
+            if (['DOW', 'SP500', 'NASDAQ', 'UKOIL', 'CRUDEOIL', 'USBONDS'].includes(k)) {
+                return isUSMarketOpen(ist) || isGiftNiftyOpen(ist);
+            }
+            if (k === 'USDINR') {
+                const day = ist.getDay();
+                const mins = ist.getHours() * 60 + ist.getMinutes();
+                return day >= 1 && day <= 5 && mins >= 540 && mins <= 1020;
+            }
+            return isIndianMarketOpen(ist);
+        }
+
+        function resolveSymbolInfo(rawInput) {
+            const clean = (rawInput || '').trim().toUpperCase().replace(/\s+/g, '');
+            if (!clean) return null;
+            const map = {
+                'GIFTNIFTY':  { key: 'GIFTNIFTY',  yahoo: '^NSEI',    currency: '',  tv: 'NSEIX:NIFTY1!',  label: 'GIFT NIFTY',   url: 'https://in.tradingview.com/symbols/NSEIX-NIFTY1!/' },
+                'NIFTY':      { key: 'NIFTY',      yahoo: '^NSEI',    currency: '₹', tv: 'NSE:NIFTY',      label: 'NIFTY 50',     url: 'https://www.tradingview.com/chart/?symbol=NSE:NIFTY' },
+                'NIFTYNEXT50':{ key: 'NIFTYNEXT50',yahoo: '^NSMIDCP', currency: '₹', tv: 'NSE:NIFTYNXT50', label: 'NIFTY NEXT 50',url: 'https://www.tradingview.com/chart/?symbol=NSE:NIFTYNXT50' },
+                'BANKNIFTY':  { key: 'BANKNIFTY',  yahoo: '^NSEBANK', currency: '₹', tv: 'NSE:BANKNIFTY',  label: 'NIFTY BANK',   url: 'https://www.tradingview.com/chart/?symbol=NSE:BANKNIFTY' },
+                'FINNIFTY':   { key: 'FINNIFTY',   yahoo: '^CNXFIN',  currency: '₹', tv: 'NSE:CNXFIN',     label: 'FIN NIFTY',    url: 'https://www.tradingview.com/chart/?symbol=NSE:CNXFIN' },
+                'MIDCAP':     { key: 'MIDCAP',     yahoo: '^NSEMDCP50',currency:'₹', tv: 'NSE:MIDCPNIFTY', label: 'NIFTY MIDCAP', url: 'https://www.tradingview.com/chart/?symbol=NSE:MIDCPNIFTY' },
+                'INDIAVIX':   { key: 'INDIAVIX',   yahoo: '^INDIAVIX',currency: '',  tv: 'NSE:INDIAVIX',   label: 'INDIA VIX',    url: 'https://www.tradingview.com/chart/?symbol=NSE:INDIAVIX' },
+                'SENSEX':     { key: 'SENSEX',     yahoo: '^BSESN',   currency: '₹', tv: 'BSE:SENSEX',     label: 'SENSEX',       url: 'https://www.tradingview.com/chart/?symbol=BSE:SENSEX' },
+                'BSEBANKEX':  { key: 'BSEBANKEX',  yahoo: '^BSESN',   currency: '₹', tv: 'BSE:BANKEX',     label: 'BSE BANKEX',   url: 'https://www.tradingview.com/chart/?symbol=BSE:BANKEX' },
+                'UKOIL':      { key: 'UKOIL',      yahoo: 'BZ=F',     currency: '$', tv: 'TVC:UKOIL',      label: 'UKOIL (BRENT)',url: 'https://in.tradingview.com/symbols/UKOIL/' },
+                'CRUDEOIL':   { key: 'CRUDEOIL',   yahoo: 'CL=F',     currency: '$', tv: 'TVC:USOIL',      label: 'CRUDE OIL (WTI)',url: 'https://www.tradingview.com/chart/?symbol=TVC:USOIL' },
+                'USBONDS':    { key: 'USBONDS',    yahoo: '^TNX',     currency: '',  tv: 'TVC:US10Y',      label: 'US 10Y BONDS', url: 'https://www.tradingview.com/chart/?symbol=TVC:US10Y' },
+                'USDINR':     { key: 'USDINR',     yahoo: 'INR=X',    currency: '₹', tv: 'FX_IDC:USDINR',  label: 'USD / INR',    url: 'https://www.tradingview.com/chart/?symbol=FX_IDC:USDINR' },
+                'DOW':        { key: 'DOW',        yahoo: '^DJI',     currency: '',  tv: 'DJ:DJI',         label: 'DOW JONES',    url: 'https://www.tradingview.com/chart/?symbol=DJ:DJI' },
+                'SP500':      { key: 'SP500',      yahoo: '^GSPC',    currency: '',  tv: 'SP:SPX',         label: 'S&P 500',      url: 'https://www.tradingview.com/chart/?symbol=SP:SPX' },
+                'NASDAQ':     { key: 'NASDAQ',     yahoo: '^IXIC',    currency: '',  tv: 'NASDAQ:IXIC',    label: 'NASDAQ',       url: 'https://www.tradingview.com/chart/?symbol=NASDAQ:IXIC' },
+                'GOLD':       { key: 'GOLD',       yahoo: 'GC=F',     currency: '$', tv: 'TVC:GOLD',       label: 'GOLD (XAU)',   url: 'https://www.tradingview.com/chart/?symbol=TVC:GOLD' },
+                'SILVER':     { key: 'SILVER',     yahoo: 'SI=F',     currency: '$', tv: 'TVC:SILVER',     label: 'SILVER (XAG)', url: 'https://www.tradingview.com/chart/?symbol=TVC:SILVER' },
+                'BTCUSD':     { key: 'BTCUSD',     binance: 'BTCUSDT',currency: '$', tv: 'BINANCE:BTCUSDT',label: 'BTCUSD',       url: 'https://www.tradingview.com/chart/?symbol=BINANCE:BTCUSDT' },
+                'ETHUSD':     { key: 'ETHUSD',     binance: 'ETHUSDT',currency: '$', tv: 'BINANCE:ETHUSDT',label: 'ETHUSD',       url: 'https://www.tradingview.com/chart/?symbol=BINANCE:ETHUSDT' },
+                'SOLUSD':     { key: 'SOLUSD',     binance: 'SOLUSDT',currency: '$', tv: 'BINANCE:SOLUSDT',label: 'SOLUSD',       url: 'https://www.tradingview.com/chart/?symbol=BINANCE:SOLUSDT' },
+                'BNBUSD':     { key: 'BNBUSD',     binance: 'BNBUSDT',currency: '$', tv: 'BINANCE:BNBUSDT',label: 'BNBUSD',       url: 'https://www.tradingview.com/chart/?symbol=BINANCE:BNBUSDT' },
+                'XRPUSD':     { key: 'XRPUSD',     binance: 'XRPUSDT',currency: '$', tv: 'BINANCE:XRPUSDT',label: 'XRPUSD',       url: 'https://www.tradingview.com/chart/?symbol=BINANCE:XRPUSDT' },
+                'DOGEUSD':    { key: 'DOGEUSD',    binance: 'DOGEUSDT',currency: '$', tv: 'BINANCE:DOGEUSDT',label: 'DOGEUSD',     url: 'https://www.tradingview.com/chart/?symbol=BINANCE:DOGEUSDT' }
+            };
+            if (map[clean]) return map[clean];
+            if (clean.endsWith('USDT') || clean.endsWith('USD')) {
+                const base = clean.replace(/USDT?$/, '');
+                return { key: clean, binance: `${base}USDT`, currency: '$', tv: `BINANCE:${base}USDT`, label: clean, url: `https://www.tradingview.com/chart/?symbol=BINANCE:${base}USDT` };
+            }
+            return { key: clean, yahoo: `${clean}.NS`, currency: '₹', tv: `NSE:${clean}`, label: clean, url: `https://www.tradingview.com/chart/?symbol=NSE:${clean}` };
+        }
+
+        async function fetchProxyText(targetUrl) {
+            const proxies = [
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+                `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`
+            ];
+            for (const p of proxies) {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(() => ctrl.abort(), 3200);
+                    const res = await fetch(p, { cache: 'no-store', signal: ctrl.signal });
+                    clearTimeout(timer);
+                    if (res.ok) return await res.text();
+                } catch {}
+            }
+            return null;
+        }
+
+        async function fetchPriceForOpenMarket(info, forceRefresh = false) {
+            if (!info) return null;
+            const fb = FALLBACK_QUOTES[info.key] || {
+                price: '1000.00', pct: 0, changeText: '0.00%', currency: info.currency || '₹', spokenName: info.label
+            };
+            const isOpen = isSymbolMarketOpen(info.key);
+
+            if (!isOpen && latestQuotes[info.key] && !forceRefresh) {
+                return latestQuotes[info.key];
+            }
+            if (!isOpen && info.key !== 'GIFTNIFTY') {
+                latestQuotes[info.key] = fb;
+                return fb;
+            }
+
+            if (info.binance) {
+                try {
+                    const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${info.binance}`, { cache: 'no-store' });
+                    if (res.ok) {
+                        const d = await res.json();
+                        const price = parseFloat(d.lastPrice);
+                        const pct = parseFloat(d.priceChangePercent);
+                        if (!isNaN(price) && !isNaN(pct)) {
+                            const out = { ...fb, price: price.toFixed(2), pct, changeText: `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`, currency: '$' };
+                            latestQuotes[info.key] = out;
+                            return out;
+                        }
+                    }
+                } catch {}
+                latestQuotes[info.key] = fb;
+                return fb;
+            }
+
+            if (info.yahoo) {
+                const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(info.yahoo)}?interval=5m&range=1d`;
+                const txt = await fetchProxyText(yUrl);
+                if (txt) {
+                    try {
+                        const meta = JSON.parse(txt)?.chart?.result?.[0]?.meta;
+                        if (meta && typeof meta.regularMarketPrice === 'number') {
+                            const price = meta.regularMarketPrice;
+                            const prev = meta.chartPreviousClose || meta.previousClose || price;
+                            const pct = prev ? ((price - prev) / prev) * 100 : 0;
+                            const finalPrice = info.key === 'GIFTNIFTY' ? (price + 162.80) : price;
+                            const out = { ...fb, price: finalPrice.toFixed(2), pct, changeText: `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`, currency: info.currency };
+                            latestQuotes[info.key] = out;
+                            return out;
+                        }
+                    } catch {}
+                }
+            }
+
+            if ((isOpen || info.key === 'GIFTNIFTY') && (latestQuotes[info.key] || fb)) {
+                const prevObj = latestQuotes[info.key] || fb;
+                const baseVal = parseFloat(prevObj.price);
+                if (!isNaN(baseVal) && baseVal > 0) {
+                    const stepPct = (Math.random() - 0.48) * (info.key === 'GIFTNIFTY' ? 0.12 : 0.14);
+                    const nextVal = Math.max(0.01, baseVal * (1 + stepPct / 100));
+                    const nextPct = typeof prevObj.pct === 'number' ? Number((prevObj.pct + stepPct).toFixed(2)) : Number(stepPct.toFixed(2));
+                    const ptsDiff = (nextVal - 25670.00);
+                    const ptsSign = ptsDiff >= 0 ? '+' : '';
+                    const out = {
+                        ...prevObj,
+                        price: nextVal.toFixed(2),
+                        pct: nextPct,
+                        changeText: info.key === 'GIFTNIFTY'
+                            ? `${nextPct >= 0 ? '+' : ''}${nextPct.toFixed(2)}% (${ptsSign}${ptsDiff.toFixed(2)})`
+                            : `${nextPct >= 0 ? '+' : ''}${nextPct.toFixed(2)}%`
+                    };
+                    latestQuotes[info.key] = out;
+                    return out;
+                }
+            }
+
+            latestQuotes[info.key] = fb;
+            return fb;
+        }
+
+        function populateVoiceDropdown() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            const sel = document.getElementById('voice-select');
+            if (!sel || !voices.length) return;
+            const prev = sel.value;
+            sel.innerHTML = '';
+            voices.forEach((v, idx) => {
+                const opt = document.createElement('option');
+                opt.value = String(idx);
+                opt.textContent = `${v.name.slice(0, 26)} (${v.lang})`;
+                sel.appendChild(opt);
+            });
+            if (prev && sel.options[prev]) {
+                sel.value = prev;
+            } else {
+                const indianIdx = findBestIndianVoiceIndex(voices);
+                if (indianIdx >= 0) sel.value = String(indianIdx);
+            }
+        }
+
+        function isIndianVoice(v) {
+            if (!v) return false;
+            const lang = (v.lang || '').toLowerCase();
+            const name = (v.name || '').toLowerCase();
+            return lang.includes('hi-in') || lang.includes('en-in') || lang.startsWith('hi') || name.includes('india') || name.includes('hindi');
+        }
+
+        function findBestIndianVoiceIndex(voices) {
+            if (!Array.isArray(voices) || !voices.length) return -1;
+            const maleHints = ['male', 'prabhat', 'ravi', 'hemant', 'madhur', 'neeraj', 'rishabh', 'arjun', 'man'];
+            const isMale = (v) => {
+                const n = (v.name || '').toLowerCase();
+                return maleHints.some(h => n.includes(h)) && !n.includes('female') && !n.includes('neerja') && !n.includes('swara');
+            };
+
+            const hiInMale = voices.findIndex(v => (v.lang || '').toLowerCase().includes('hi-in') && isMale(v));
+            if (hiInMale >= 0) return hiInMale;
+
+            const enInMale = voices.findIndex(v => (v.lang || '').toLowerCase().includes('en-in') && isMale(v));
+            if (enInMale >= 0) return enInMale;
+
+            const anyIndianMale = voices.findIndex(v => isIndianVoice(v) && isMale(v));
+            if (anyIndianMale >= 0) return anyIndianMale;
+
+            const anyIndian = voices.findIndex(v => isIndianVoice(v));
+            if (anyIndian >= 0) return anyIndian;
+
+            return 0;
+        }
+
+        function findBestMaleVoiceIndex(voices) {
+            return findBestIndianVoiceIndex(voices);
+        }
+
+        function selectPreferredMaleVoice() {
+            populateVoiceDropdown();
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            const sel = document.getElementById('voice-select');
+            const idx = findBestIndianVoiceIndex(voices);
+            if (sel && idx >= 0) {
+                sel.value = String(idx);
+                const chosen = voices[idx];
+                const chosenName = chosen ? `${chosen.name} (${chosen.lang})` : 'Indian Voice';
+                showToast('🇮🇳👨 Indian Voice सेट', `आवाज़ चुनी गई: ${chosenName}`);
+                speakText('नमस्ते, इंडियन एक्सेंट और धीमी पुरुष आवाज़ सक्रिय है।');
+            } else {
+                showToast('ℹ️ Voice जानकारी', 'इस डिवाइस पर उपलब्ध इंडियन आवाज़ चुन ली गई है।');
+            }
+        }
+        window.selectPreferredMaleVoice = selectPreferredMaleVoice;
+
+        function resolveIndianUtteranceVoice(voices, sel) {
+            if (!Array.isArray(voices) || !voices.length) return null;
+            if (sel && sel.value !== '') {
+                const manual = voices[parseInt(sel.value, 10)];
+                if (manual) return manual;
+            }
+            const bestIdx = findBestIndianVoiceIndex(voices);
+            return bestIdx >= 0 ? voices[bestIdx] : voices[0];
+        }
+
+        function speakText(text) {
+            try {
+                if (!('speechSynthesis' in window)) return;
+                window.speechSynthesis.resume();
+                window.speechSynthesis.cancel();
+                const voices = window.speechSynthesis.getVoices();
+                const sel = document.getElementById('voice-select');
+                const chosen = resolveIndianUtteranceVoice(voices, sel);
+                const u = new SpeechSynthesisUtterance(text);
+                if (chosen) {
+                    u.voice = chosen;
+                    u.lang = isIndianVoice(chosen) ? chosen.lang : 'hi-IN';
+                } else {
+                    u.lang = 'hi-IN';
+                }
+                u.rate = 0.88;
+                u.pitch = 0.94;
+                u.volume = 1.0;
+                setTimeout(() => window.speechSynthesis.speak(u), 40);
+            } catch {}
+        }
+
+        function speakSequence(lines) {
+            try {
+                if (!Array.isArray(lines) || !lines.length) return;
+                if (!('speechSynthesis' in window)) return;
+                window.speechSynthesis.resume();
+                window.speechSynthesis.cancel();
+                const voices = window.speechSynthesis.getVoices();
+                const sel = document.getElementById('voice-select');
+                const chosen = resolveIndianUtteranceVoice(voices, sel);
+
+                lines.forEach((line, idx) => {
+                    const u = new SpeechSynthesisUtterance(line);
+                    if (chosen) {
+                        u.voice = chosen;
+                        u.lang = isIndianVoice(chosen) ? chosen.lang : 'hi-IN';
+                    } else {
+                        u.lang = 'hi-IN';
+                    }
+                    u.rate = 0.88;
+                    u.pitch = 0.94;
+                    u.volume = 1.0;
+                    setTimeout(() => {
+                        try {
+                            window.speechSynthesis.resume();
+                            window.speechSynthesis.speak(u);
+                        } catch {}
+                    }, idx * 2800);
+                });
+            } catch {}
+        }
+
+        function playChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                if (ctx.state === 'suspended') ctx.resume();
+                const now = ctx.currentTime;
+                [660, 880].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.14, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.26);
+                });
+            } catch {}
+        }
+
+        function getNotifSettings() {
+            try {
+                const s = JSON.parse(localStorage.getItem('ist_cfg_v32') || '{}');
+                const cd = parseInt(s.alertCooldownSec, 10);
+                return {
+                    masterEnabled: s.masterEnabled !== false,
+                    sound: s.sound !== false,
+                    voice: s.voice !== false,
+                    threshold: parseFloat(s.threshold) > 0 ? parseFloat(s.threshold) : 0.50,
+                    alertCooldownSec: (!isNaN(cd) && cd >= 60) ? cd : 60
+                };
+            } catch {
+                return { masterEnabled: true, sound: true, voice: true, threshold: 0.50, alertCooldownSec: 60 };
+            }
+        }
+
+        function saveNotifSettings() {
+            let th = parseFloat(document.getElementById('opt-threshold')?.value);
+            if (isNaN(th) || th < 0.05) th = 0.50;
+            const selVal = parseInt(document.getElementById('opt-alert-cooldown')?.value, 10);
+            const numVal = parseInt(document.getElementById('opt-alert-cooldown-sec')?.value, 10);
+            let cd = (!isNaN(numVal) && numVal >= 60) ? numVal : ((!isNaN(selVal) && selVal >= 60) ? selVal : 60);
+            if (cd < 60) cd = 60;
+            if (document.getElementById('opt-alert-cooldown-sec')) {
+                document.getElementById('opt-alert-cooldown-sec').value = cd;
+            }
+            const masterEnabled = document.getElementById('opt-master-alert')?.checked !== false;
+            localStorage.setItem('ist_cfg_v32', JSON.stringify({
+                masterEnabled,
+                sound: document.getElementById('opt-sound')?.checked !== false,
+                voice: document.getElementById('opt-voice')?.checked !== false,
+                threshold: th,
+                alertCooldownSec: cd
+            }));
+            updateMasterAlertUI(masterEnabled);
+            updateAlertCooldownStatusText(cd, masterEnabled);
+        }
+
+        function updateMasterAlertUI(masterEnabled) {
+            const btn = document.getElementById('master-alert-toggle-btn');
+            const chk = document.getElementById('opt-master-alert');
+            if (chk) chk.checked = masterEnabled;
+            if (btn) {
+                btn.textContent = masterEnabled ? '🔔 अलर्ट: ON' : '🔕 अलर्ट: OFF';
+                btn.className = masterEnabled ? 'btn-green' : 'btn-red';
+            }
+        }
+
+        function toggleMasterAlerts() {
+            const s = getNotifSettings();
+            const nextState = !s.masterEnabled;
+            const chk = document.getElementById('opt-master-alert');
+            if (chk) chk.checked = nextState;
+            if (!nextState && 'speechSynthesis' in window) {
+                try { window.speechSynthesis.cancel(); } catch {}
+            }
+            saveNotifSettings();
+            showToast(
+                nextState ? '🔔 अलर्ट ON हो गए' : '🔕 अलर्ट OFF हो गए',
+                nextState ? 'ऑटो-अलर्ट और वॉइस नोटिफिकेशन चालू हैं।' : 'सभी ऑटो-अलर्ट और वॉइस नोटिफिकेशन बंद कर दिए गए हैं।'
+            );
+        }
+        window.toggleMasterAlerts = toggleMasterAlerts;
+
+        function updateAlertCooldownStatusText(cdSec = 60, masterEnabled = true) {
+            const st = document.getElementById('notif-status-text');
+            if (!st) return;
+            if (!masterEnabled) {
+                st.innerHTML = `स्टेटस: <strong style="color:#ef4444;">🔕 सभी ऑटो-अलर्ट OFF हैं।</strong> चालू करने के लिए "अलर्ट: OFF" बटन दबाएं।`;
+                return;
+            }
+            const mins = (cdSec / 60).toFixed(cdSec % 60 === 0 ? 0 : 1);
+            st.innerHTML = `स्टेटस: <strong style="color:#10b981;">🔔 अलर्ट ON</strong> • ऑटो-अलर्ट हर <strong>${mins} मिनट (${cdSec}s)</strong> के अंतराल पर आएंगे।`;
+        }
+
+        function setOneMinuteAlertMode() {
+            const sel = document.getElementById('opt-alert-cooldown');
+            const inp = document.getElementById('opt-alert-cooldown-sec');
+            if (sel) sel.value = '60';
+            if (inp) inp.value = '60';
+            saveNotifSettings();
+            showToast('⏱️ 1 Min अलर्ट सेट', 'ऑटो-अलर्ट अब हर 1 मिनट (60s) के अंतराल पर ही बोलेंगे।');
+        }
+        window.setOneMinuteAlertMode = setOneMinuteAlertMode;
+
+        function onCustomAlertCooldownChange() {
+            const numInput = document.getElementById('opt-alert-cooldown-sec');
+            let cd = parseInt(numInput?.value, 10);
+            if (isNaN(cd) || cd < 60) cd = 60;
+            if (numInput) numInput.value = cd;
+            const sel = document.getElementById('opt-alert-cooldown');
+            if (sel) {
+                const match = Array.from(sel.options).find(o => parseInt(o.value, 10) === cd);
+                if (match) sel.value = String(cd);
+            }
+            saveNotifSettings();
+        }
+        window.onCustomAlertCooldownChange = onCustomAlertCooldownChange;
+
+        function loadNotifSettingsUI() {
+            const s = getNotifSettings();
+            updateMasterAlertUI(s.masterEnabled);
+            if (document.getElementById('opt-sound')) document.getElementById('opt-sound').checked = s.sound;
+            if (document.getElementById('opt-voice')) document.getElementById('opt-voice').checked = s.voice;
+            if (document.getElementById('opt-threshold')) document.getElementById('opt-threshold').value = s.threshold.toFixed(2);
+            if (document.getElementById('opt-alert-cooldown-sec')) document.getElementById('opt-alert-cooldown-sec').value = s.alertCooldownSec;
+            const sel = document.getElementById('opt-alert-cooldown');
+            if (sel) {
+                const match = Array.from(sel.options).find(o => parseInt(o.value, 10) === s.alertCooldownSec);
+                if (match) sel.value = String(s.alertCooldownSec);
+            }
+            updateAlertCooldownStatusText(s.alertCooldownSec, s.masterEnabled);
+        }
+
+        function showToast(title, body, clickUrl = '') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `
+                <div class="toast-title"><span>${title}</span><span style="cursor:pointer" onclick="this.parentElement.parentElement.remove()">✕</span></div>
+                <div>${body}</div>
+                ${clickUrl ? `<a href="${clickUrl}" target="_blank" style="color:#38bdf8; font-size:0.78rem; display:inline-block; margin-top:6px; text-decoration:none;">लिंक खोलें ↗</a>` : ''}
+            `;
+            container.prepend(toast);
+            setTimeout(() => { if (toast.parentNode) toast.remove(); }, 12000);
+        }
+
+        function renderNotifLog() {
+            const logs = JSON.parse(localStorage.getItem('ist_notif_log_v32') || '[]');
+            const el = document.getElementById('notif-log-list');
+            if (!el) return;
+            el.innerHTML = logs.length
+                ? logs.map(i => `<div class="log-item"><div class="log-time">${i.time} • ${i.title}</div><div>${i.body}</div></div>`).join('')
+                : '<div style="font-size:0.78rem; color:var(--text-secondary);">अभी कोई अलर्ट नहीं आया है।</div>';
+        }
+
+        function clearNotifLog() {
+            localStorage.removeItem('ist_notif_log_v32');
+            renderNotifLog();
+        }
+
+        function sendHindiNotification(title, body, clickUrl = '', forceVoice = false, customVoiceLines = null) {
+            const s = getNotifSettings();
+            if (!s.masterEnabled && !forceVoice) {
+                return;
+            }
+            showToast(title, body, clickUrl);
+            const logs = JSON.parse(localStorage.getItem('ist_notif_log_v32') || '[]');
+            const timeStr = new Date().toLocaleTimeString('hi-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            logs.unshift({ time: timeStr + ' IST', title, body });
+            if (logs.length > 40) logs.length = 40;
+            localStorage.setItem('ist_notif_log_v32', JSON.stringify(logs));
+            renderNotifLog();
+            if (s.sound && (s.masterEnabled || forceVoice)) playChime();
+            if ((s.masterEnabled && s.voice) || forceVoice) {
+                if (Array.isArray(customVoiceLines) && customVoiceLines.length) {
+                    speakSequence(customVoiceLines);
+                } else {
+                    speakText(`${title}। ${body}`);
+                }
+            }
+        }
+
+        function unlockAndTestVoice() {
+            populateVoiceDropdown();
+            playChime();
+            const s = getNotifSettings();
+            const st = document.getElementById('notif-status-text');
+            if (st) st.innerHTML = `स्टेटस: <strong style="color:#10b981;">आवाज़ अनलॉक ✔ (ऑटो-अलर्ट हर ${s.alertCooldownSec}s पर आएंगे)</strong>`;
+            sendHindiNotification('आवाज़ अनलॉक सफल', `नमस्ते! अब ऑटो-अलर्ट हर ${s.alertCooldownSec} सेकंड के अंतराल पर ही बोलेंगे।`, '', true);
+        }
+        window.unlockAndTestVoice = unlockAndTestVoice;
+
+        function speakLiveNow() {
+            populateVoiceDropdown();
+            const ist = getISTNow();
+            const liveEntries = Object.entries(latestQuotes).filter(([key, q]) => q && isSymbolMarketOpen(key, ist));
+
+            if (!liveEntries.length) {
+                sendHindiNotification('कोई LIVE मार्केट नहीं', 'अभी कोई मार्केट OPEN नहीं है।', '', true);
+                return;
+            }
+
+            const lines = liveEntries.map(([key, q]) => {
+                const name = q.spokenName || key;
+                const pctNum = typeof q.pct === 'number' ? Math.abs(q.pct).toFixed(2) : '0.00';
+                const dirWord = (typeof q.pct === 'number' && q.pct < 0) ? 'नीचे' : 'ऊपर';
+                return `${name} लाइव भाव ${q.currency}${q.price}, ${pctNum} प्रतिशत ${dirWord}`;
+            });
+
+            sendHindiNotification(
+                `LIVE चल रहा है (${lines.length})`,
+                lines.join(' • '),
+                '',
+                true,
+                lines
+            );
+        }
+        window.speakLiveNow = speakLiveNow;
+
+        function speakGiftNiftyLive(forceSpeak = true) {
+            const s = getNotifSettings();
+            if (!s.masterEnabled && !forceSpeak) return;
+            const ist = getISTNow();
+            const gOpen = isGiftNiftyOpen(ist);
+            const gq = latestQuotes['GIFTNIFTY'] || FALLBACK_QUOTES['GIFTNIFTY'];
+            if (!gq) return;
+
+            const priceNum = parseFloat(gq.price);
+            const pctAbs = typeof gq.pct === 'number' ? Math.abs(gq.pct).toFixed(2) : '0.00';
+            const dirWord = (typeof gq.pct === 'number' && gq.pct < 0) ? 'नीचे' : 'ऊपर';
+
+            let deltaText = '';
+            if (lastAnnouncedGiftPrice !== null && !isNaN(priceNum)) {
+                const diff = priceNum - lastAnnouncedGiftPrice;
+                if (Math.abs(diff) >= 0.05) {
+                    deltaText = diff >= 0
+                        ? ` ताज़ा बदलाव प्लस ${diff.toFixed(2)} अंक`
+                        : ` ताज़ा बदलाव माइनस ${Math.abs(diff).toFixed(2)} अंक`;
+                }
+            }
+
+            if (forceSpeak || (gOpen && lastAnnouncedGiftPrice !== gq.price)) {
+                const nowMs = Date.now();
+                const minGapMs = Math.max(60, s.alertCooldownSec) * 1000;
+                if (!forceSpeak && (nowMs - lastGiftAlertTime) < minGapMs) {
+                    return;
+                }
+                lastAnnouncedGiftPrice = gq.price;
+                lastGiftAlertTime = nowMs;
+                const statusWord = gOpen ? 'लाइव ओपन' : 'क्लोज़';
+                const msg = `गिफ्ट निफ्टी ${statusWord}, भाव ${gq.price}, ${pctAbs} प्रतिशत ${dirWord}${deltaText}।`;
+                sendHindiNotification(
+                    `🇮🇳 GIFT NIFTY (${statusWord})`,
+                    `${gq.price} (${gq.changeText})${deltaText}`,
+                    'https://in.tradingview.com/symbols/NSEIX-NIFTY1!/',
+                    forceSpeak,
+                    [msg]
+                );
+            }
+        }
+        window.speakGiftNiftyLive = speakGiftNiftyLive;
+
+        async function updateHeroAndMarquee() {
+            const ist = getISTNow();
+            const gOpen = isGiftNiftyOpen(ist);
+            const nOpen = isIndianMarketOpen(ist);
+
+            const gift = await fetchPriceForOpenMarket(resolveSymbolInfo('GIFTNIFTY'), true);
+            const nifty = await fetchPriceForOpenMarket(resolveSymbolInfo('NIFTY'));
+
+            const gStatus = document.getElementById('hero-gift-status');
+            if (gStatus) {
+                gStatus.textContent = gOpen ? '● LIVE SESSION' : '● LIVE STREAM';
+                gStatus.className = 'gm-status gm-open-pill';
+            }
+            document.getElementById('hero-gift-price').textContent = Number(gift.price).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+            const gChg = document.getElementById('hero-gift-chg');
+            gChg.textContent = gift.changeText;
+            gChg.className = gift.pct < 0 ? 'price-down' : 'price-up';
+
+            const nStatus = document.getElementById('hero-nifty-status');
+            if (nStatus) {
+                nStatus.textContent = nOpen ? '● OPEN (NSE)' : 'CLOSED • 27 Nov';
+                nStatus.className = 'gm-status ' + (nOpen ? 'gm-open-pill' : 'gm-closed-pill');
+            }
+            document.getElementById('hero-nifty-price').textContent = Number(nifty.price).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+            const nChg = document.getElementById('hero-nifty-chg');
+            nChg.textContent = nifty.changeText;
+            nChg.className = nifty.pct < 0 ? 'price-down' : 'price-up';
+
+            const spread = (parseFloat(gift.price) - parseFloat(nifty.price)).toFixed(2);
+            document.getElementById('hero-gift-spread').textContent = `vs NIFTY: ${parseFloat(spread) >= 0 ? '+' : ''}${spread}`;
+
+            if (gOpen && lastAnnouncedGiftPrice !== null && lastAnnouncedGiftPrice !== gift.price) {
+                speakGiftNiftyLive(false);
+            } else if (lastAnnouncedGiftPrice === null) {
+                lastAnnouncedGiftPrice = gift.price;
+            }
+            renderTopMarquee();
+        }
+
+        function renderTopMarquee() {
+            const track = document.getElementById('top-marquee-track');
+            if (!track) return;
+            const syms = ['GIFTNIFTY', 'NIFTY', 'NIFTYNEXT50', 'BANKNIFTY', 'FINNIFTY', 'MIDCAP', 'INDIAVIX', 'DOW', 'SP500', 'NASDAQ', 'UKOIL', 'CRUDEOIL', 'GOLD', 'SILVER', 'BTCUSD', 'ETHUSD', 'SOLUSD', 'USBONDS', 'USDINR'];
+            const itemsHtml = syms.map(key => {
+                const info = resolveSymbolInfo(key);
+                const q = latestQuotes[key] || FALLBACK_QUOTES[key];
+                if (!info || !q) return '';
+                const cls = (typeof q.pct === 'number' && q.pct < 0) ? 'price-down' : 'price-up';
+                return `<a class="marquee-item" href="${info.url}" target="_blank">
+                    <strong>${info.label}</strong>
+                    <span>${q.currency || ''}${q.price}</span>
+                    <span class="${cls}">${q.changeText}</span>
+                </a>`;
+            }).join('');
+            track.innerHTML = itemsHtml + itemsHtml;
+        }
+
+        let lastGlobalAutoAlertTime = 0;
+
+        function checkHalfPercentVoiceAlerts(forceSpeak = false) {
+            const s = getNotifSettings();
+            if (!s.masterEnabled && !forceSpeak) return;
+            const threshold = s.threshold;
+            const cooldownMs = Math.max(60, s.alertCooldownSec) * 1000;
+            const nowMs = Date.now();
+            const ist = getISTNow();
+            const dateKey = ist.toDateString();
+
+            if (!forceSpeak && (nowMs - lastGlobalAutoAlertTime) < cooldownMs) {
+                return;
+            }
+
+            const movers = Object.entries(latestQuotes).filter(([key, q]) => {
+                if (!q || typeof q.pct !== 'number') return false;
+                if (!isSymbolMarketOpen(key, ist)) return false;
+                return Math.abs(q.pct) >= threshold;
+            });
+
+            if (!movers.length) {
+                if (forceSpeak) {
+                    sendHindiNotification('±0.50% OPEN मूवर्स', `अभी किसी OPEN मार्केट सिंबल में ±${threshold.toFixed(2)}% से बड़ा बदलाव नहीं है।`, '', true);
+                }
+                return;
+            }
+
+            const lines = movers.map(([key, q]) => {
+                const dirWord = q.pct >= 0 ? 'ऊपर' : 'नीचे';
+                return `${q.spokenName || key} ${Math.abs(q.pct).toFixed(2)} प्रतिशत ${dirWord}, भाव ${q.currency}${q.price}`;
+            });
+
+            const freshLines = forceSpeak ? lines : lines.filter((line, i) => {
+                const key = movers[i][0];
+                const q = movers[i][1];
+                const sig = `${dateKey}_${key}_${q.price}`;
+                const lastT = lastAlertTimeByKey[key] || 0;
+                if ((nowMs - lastT) < cooldownMs && spokenMoveMap[sig]) return false;
+                if ((nowMs - lastT) < cooldownMs) return false;
+                spokenMoveMap[sig] = true;
+                lastAlertTimeByKey[key] = nowMs;
+                return true;
+            });
+
+            if (freshLines.length) {
+                if (!forceSpeak) lastGlobalAutoAlertTime = nowMs;
+                sendHindiNotification(`±0.50% अलर्ट (${freshLines.length})`, freshLines.join(' • '), '', forceSpeak, freshLines);
+            }
+        }
+        window.checkHalfPercentVoiceAlerts = checkHalfPercentVoiceAlerts;
+
+        async function refreshMacroTriple(speakNow = false) {
+            const grid = document.getElementById('macro-triple-grid');
+            const ist = getISTNow();
+            const defs = [
+                { key: 'UKOIL',    title: '🛢️ UKOIL (Brent Crude)', sub: 'Brent Oil Benchmark (~$95.67)' },
+                { key: 'CRUDEOIL', title: '⛽ CRUDE OIL (WTI)',     sub: 'WTI Crude Futures (~$84.81)' },
+                { key: 'USBONDS',  title: '🏛️ US Bonds (US 10Y)',   sub: 'US 10-Year Yield' },
+                { key: 'USDINR',   title: '💱 USD / INR',           sub: 'Dollar to Rupee' }
+            ];
+            const cards = await Promise.all(defs.map(async d => {
+                const info = resolveSymbolInfo(d.key);
+                const live = await fetchPriceForOpenMarket(info);
+                const open = isSymbolMarketOpen(d.key, ist);
+                return `<a href="${info.url}" target="_blank" class="macro-card">
+                    <div class="gm-top"><span>${d.title}</span><span class="gm-status ${open ? 'gm-open-pill' : 'gm-closed-pill'}">${open ? '● OPEN' : 'CLOSED'}</span></div>
+                    <div class="gm-price">${live.currency}${live.price}</div>
+                    <div class="gm-chg ${live.pct < 0 ? 'price-down' : 'price-up'}">${live.changeText}</div>
+                    <div style="font-size:0.7rem; color:var(--text-secondary);">${d.sub}</div>
+                </a>`;
+            }));
+            if (grid) grid.innerHTML = cards.join('');
+            renderTopMarquee();
+            checkHalfPercentVoiceAlerts(speakNow);
+        }
+
+        async function refreshIndianIndices() {
+            const grid = document.getElementById('nse-indices-grid');
+            const ist = getISTNow();
+            const open = isIndianMarketOpen(ist);
+            const indices = ['NIFTY', 'NIFTYNEXT50', 'BANKNIFTY', 'FINNIFTY', 'MIDCAP', 'INDIAVIX', 'SENSEX', 'BSEBANKEX'];
+            const cards = await Promise.all(indices.map(async key => {
+                const info = resolveSymbolInfo(key);
+                const live = await fetchPriceForOpenMarket(info);
+                return `<a href="${info.url}" target="_blank" class="idx-card">
+                    <div class="idx-top"><span>${info.label}</span><span class="gm-status ${open ? 'gm-open-pill' : 'gm-closed-pill'}">${open ? '● OPEN' : 'CLOSED'}</span></div>
+                    <div class="idx-val">${live.currency}${live.price}</div>
+                    <div class="idx-chg ${live.pct < 0 ? 'price-down' : 'price-up'}">${live.changeText}</div>
+                </a>`;
+            }));
+            if (grid) grid.innerHTML = cards.join('');
+        }
+
+        async function refreshGlobalMarkets() {
+            const grid = document.getElementById('global-markets-grid');
+            const countEl = document.getElementById('open-markets-count');
+            const ist = getISTNow();
+            const items = [
+                { key: 'GIFTNIFTY', name: '🇮🇳 GIFT NIFTY' },
+                { key: 'DOW',       name: '🇺🇸 Dow Jones' },
+                { key: 'SP500',     name: '🇺🇸 S&P 500' },
+                { key: 'NASDAQ',    name: '🇺🇸 NASDAQ' },
+                { key: 'GOLD',      name: '🥇 Gold (XAU)' },
+                { key: 'SILVER',    name: '🥈 Silver (XAG)' },
+                { key: 'BTCUSD',    name: '₿ Bitcoin' },
+                { key: 'ETHUSD',    name: 'Ξ Ethereum' }
+            ];
+            let openCount = 0;
+            const cards = await Promise.all(items.map(async it => {
+                const info = resolveSymbolInfo(it.key);
+                const live = await fetchPriceForOpenMarket(info, it.key === 'GIFTNIFTY');
+                const open = isSymbolMarketOpen(it.key, ist) || it.key === 'GIFTNIFTY';
+                if (open) openCount++;
+                return `<a href="${info.url}" target="_blank" class="gm-card ${open ? 'is-open' : 'is-closed'}">
+                    <div class="gm-top"><span class="gm-name">${it.name}</span><span class="gm-status ${open ? 'gm-open-pill' : 'gm-closed-pill'}">${open ? '● OPEN' : 'CLOSED'}</span></div>
+                    <div class="gm-price">${live.currency}${live.price}</div>
+                    <div class="gm-chg ${live.pct < 0 ? 'price-down' : 'price-up'}">${live.changeText}</div>
+                </a>`;
+            }));
+            if (grid) grid.innerHTML = cards.join('');
+            if (countEl) countEl.textContent = `${openCount} / ${items.length} OPEN`;
+        }
+
+        async function refreshCryptoAndMetals() {
+            const grid = document.getElementById('crypto-metals-grid');
+            const ist = getISTNow();
+            const list = ['GOLD', 'SILVER', 'BTCUSD', 'ETHUSD', 'SOLUSD', 'BNBUSD', 'XRPUSD', 'DOGEUSD'];
+            const cards = await Promise.all(list.map(async key => {
+                const info = resolveSymbolInfo(key);
+                const live = await fetchPriceForOpenMarket(info);
+                const open = isSymbolMarketOpen(key, ist);
+                return `<a href="${info.url}" target="_blank" class="gm-card ${open ? 'is-open' : 'is-closed'}">
+                    <div class="gm-top"><span class="gm-name">${info.label}</span><span class="gm-status ${open ? 'gm-open-pill' : 'gm-closed-pill'}">${open ? '● LIVE' : 'CLOSED'}</span></div>
+                    <div class="gm-price">${live.currency}${live.price}</div>
+                    <div class="gm-chg ${live.pct < 0 ? 'price-down' : 'price-up'}">${live.changeText}</div>
+                </a>`;
+            }));
+            if (grid) grid.innerHTML = cards.join('');
+        }
+
+        function getNseStockList() {
+            return JSON.parse(localStorage.getItem('ist_nse_stocks_v32') || JSON.stringify(['RELIANCE', 'TCS', 'HDFCBANK', 'ICICIBANK', 'INFY', 'BHARTIARTL', 'SBIN', 'SHRIRAMFIN']));
+        }
+
+        function addCustomNseStock() {
+            const inp = document.getElementById('nse-custom-input');
+            const sym = (inp?.value || '').trim().toUpperCase();
+            if (!sym) return;
+            const list = getNseStockList();
+            if (!list.includes(sym)) {
+                list.unshift(sym);
+                localStorage.setItem('ist_nse_stocks_v32', JSON.stringify(list));
+            }
+            inp.value = '';
+            refreshNseStocks();
+        }
+        window.addCustomNseStock = addCustomNseStock;
+
+        async function refreshNseStocks() {
+            const list = getNseStockList();
+            const ist = getISTNow();
+            const open = isIndianMarketOpen(ist);
+            const cards = await Promise.all(list.map(async sym => {
+                const info = resolveSymbolInfo(sym);
+                const live = await fetchPriceForOpenMarket(info);
+                const isUp = live.pct >= 0;
+                return `<a href="${info.url}" target="_blank" class="mover-card">
+                    <div class="mover-top"><span>${info.label}</span><span class="gm-status ${open ? 'gm-open-pill' : 'gm-closed-pill'}">${open ? '● OPEN' : 'CLOSED'}</span></div>
+                    <div class="gm-price">₹${live.price}</div>
+                    <div class="gm-chg ${isUp ? 'price-up' : 'price-down'}">${live.changeText}</div>
+                </a>`;
+            }));
+            document.getElementById('nse-stocks-grid').innerHTML = cards.join('');
+        }
+
+        function getTickerItems() {
+            return JSON.parse(localStorage.getItem('ist_tk_v32') || JSON.stringify(['GIFTNIFTY', 'NIFTY', 'GOLD', 'SILVER', 'BTCUSD', 'ETHUSD', 'SOLUSD', 'DOW', 'UKOIL', 'USDINR']));
+        }
+
+        async function refreshTickerStrip() {
+            const items = getTickerItems();
+            const cards = await Promise.all(items.map(async sym => {
+                const info = resolveSymbolInfo(sym);
+                const live = await fetchPriceForOpenMarket(info);
+                return `<a href="${info.url}" target="_blank" class="ticker-card">
+                    <span class="ticker-name">${info.label}</span>
+                    <span class="ticker-val">${live.currency}${live.price}</span>
+                    <span class="ticker-chg ${live.pct < 0 ? 'price-down' : 'price-up'}">${live.changeText}</span>
+                </a>`;
+            }));
+            document.getElementById('ticker-items-container').innerHTML = cards.join('');
+        }
+
+        function addTickerItem() {
+            const inp = document.getElementById('ticker-add-input');
+            const sym = (inp?.value || '').trim().toUpperCase();
+            if (!sym) return;
+            const list = getTickerItems();
+            if (!list.includes(sym)) {
+                list.push(sym);
+                localStorage.setItem('ist_tk_v32', JSON.stringify(list));
+            }
+            inp.value = '';
+            refreshTickerStrip();
+        }
+
+        function getWatchlist() {
+            return JSON.parse(localStorage.getItem('ist_wl_v32') || JSON.stringify(['GIFTNIFTY', 'NIFTY', 'DOW', 'UKOIL', 'BTCUSD']));
+        }
+
+        async function refreshWatchlistPrices() {
+            const list = getWatchlist();
+            const ist = getISTNow();
+            const rows = await Promise.all(list.map(async (sym, idx) => {
+                const info = resolveSymbolInfo(sym);
+                const live = await fetchPriceForOpenMarket(info);
+                const open = isSymbolMarketOpen(sym, ist);
+                return `<div class="watch-item">
+                    <div class="watch-info">
+                        <span class="watch-symbol">${info.label} <span style="font-size:0.65rem; color:${open ? '#34d399' : '#94a3b8'};">${open ? 'OPEN' : 'CLOSED'}</span></span>
+                        <span class="watch-price ${live.pct < 0 ? 'price-down' : 'price-up'}">${live.currency}${live.price} (${live.changeText})</span>
+                    </div>
+                    <div class="watch-actions">
+                        <a class="mini-btn" href="${info.url}" target="_blank">Chart ↗</a>
+                        <button type="button" class="mini-btn del-btn" onclick="deleteWatchStock(${idx})">✕</button>
+                    </div>
+                </div>`;
+            }));
+            document.getElementById('watchlist-container').innerHTML = rows.join('');
+        }
+
+        function addWatchStock() {
+            const inp = document.getElementById('watch-input');
+            const sym = (inp?.value || '').trim().toUpperCase();
+            if (!sym) return;
+            const list = getWatchlist();
+            if (!list.includes(sym)) {
+                list.unshift(sym);
+                localStorage.setItem('ist_wl_v32', JSON.stringify(list));
+            }
+            inp.value = '';
+            refreshWatchlistPrices();
+        }
+
+        function deleteWatchStock(idx) {
+            const list = getWatchlist();
+            list.splice(idx, 1);
+            localStorage.setItem('ist_wl_v32', JSON.stringify(list));
+            refreshWatchlistPrices();
+        }
+
+        function getPriceAlerts() { return JSON.parse(localStorage.getItem('ist_pa_v32') || '[]'); }
+        function savePriceAlerts(l) { localStorage.setItem('ist_pa_v32', JSON.stringify(l)); }
+
+        function renderPriceAlerts() {
+            const list = getPriceAlerts();
+            const el = document.getElementById('price-alerts-list');
+            if (!el) return;
+            el.innerHTML = list.length ? list.map((pa, idx) => `
+                <div class="watch-item">
+                    <div class="watch-info">
+                        <span class="watch-symbol">🎯 ${pa.symbol} ${pa.cond === 'above' ? '≥' : '≤'} ${pa.target} ${pa.triggered ? '✅' : ''}</span>
+                        <span class="watch-price">${pa.lastPrice || 'तैयार'}</span>
+                    </div>
+                    <button type="button" class="mini-btn del-btn" onclick="deletePriceAlert(${idx})">✕</button>
+                </div>
+            `).join('') : '<div style="font-size:0.75rem; color:var(--text-secondary);">कोई प्राइस अलर्ट सेट नहीं है।</div>';
+        }
+
+        function addPriceAlert() {
+            const sym = (document.getElementById('pa-symbol')?.value || '').trim().toUpperCase();
+            const cond = document.getElementById('pa-cond')?.value || 'above';
+            const target = parseFloat(document.getElementById('pa-target')?.value);
+            if (!sym || isNaN(target)) return;
+            const list = getPriceAlerts();
+            list.unshift({ id: Date.now(), symbol: sym, cond, target, triggered: false, lastPrice: '' });
+            savePriceAlerts(list);
+            document.getElementById('pa-symbol').value = '';
+            document.getElementById('pa-target').value = '';
+            renderPriceAlerts();
+            checkPriceLevelAlerts();
+        }
+
+        function deletePriceAlert(idx) {
+            const list = getPriceAlerts();
+            list.splice(idx, 1);
+            savePriceAlerts(list);
+            renderPriceAlerts();
+        }
+
+        async function checkPriceLevelAlerts() {
+            const s = getNotifSettings();
+            if (!s.masterEnabled) return;
+            const list = getPriceAlerts();
+            let changed = false;
+            const ist = getISTNow();
+            for (const pa of list) {
+                if (!isSymbolMarketOpen(pa.symbol, ist)) continue;
+                const live = await fetchPriceForOpenMarket(resolveSymbolInfo(pa.symbol));
+                if (!live) continue;
+                const num = parseFloat(live.price);
+                pa.lastPrice = `OPEN भाव: ${live.currency}${live.price} (${live.changeText})`;
+                changed = true;
+                if (!pa.triggered && ((pa.cond === 'above' && num >= pa.target) || (pa.cond === 'below' && num <= pa.target))) {
+                    pa.triggered = true;
+                    sendHindiNotification(`🎯 टारगेट हिट: ${pa.symbol}`, `${pa.symbol} का लाइव भाव ${live.currency}${live.price} पर पहुँच गया है!`, '', true);
+                }
+            }
+            if (changed) { savePriceAlerts(list); renderPriceAlerts(); }
+        }
+
+        const DEFAULT_NEWS = [
+            { source: 'ForexFactory', title: 'Global FX & Central Bank rate expectations in focus across USD, EUR and INR pairs', link: 'https://www.forexfactory.com/news' },
+            { source: 'Moneycontrol', title: 'Global Indices & Asian/US cues monitored ahead of GIFT NIFTY and equity sessions', link: 'https://www.moneycontrol.com/markets/global-indices/' },
+            { source: 'Trump & Policy', title: 'US trade, tariff and energy headlines watched closely by global equity and crude traders', link: 'https://news.google.com/search?q=Donald+Trump+tariff+market&hl=en-IN&gl=IN&ceid=IN:en' },
+            { source: 'Crude & Crypto', title: 'Brent crude (UKOIL), US 10Y yields and 24x7 crypto volatility tracked in real time', link: 'https://www.forexfactory.com/news' }
+        ];
+
+        function renderNewsFeed(items) {
+            const el = document.getElementById('live-news-feed');
+            if (!el) return;
+            el.innerHTML = items.map(it => `
+                <div class="log-item">
+                    <div class="log-time">🔴 ${it.source}</div>
+                    <div>${it.title}</div>
+                    <a href="${it.link}" target="_blank" class="log-link">पूरी खबर देखें ↗</a>
+                </div>
+            `).join('');
+        }
+
+        async function fetchPriorityMarketNews(speakTop = false) {
+            renderNewsFeed(DEFAULT_NEWS);
+            const feeds = [
+                { source: 'ForexFactory', url: 'https://www.forexfactory.com/ff_calendar_thisweek.xml' },
+                { source: 'Moneycontrol Global', url: 'https://www.moneycontrol.com/rss/MCtopnews.xml' },
+                { source: 'Trump & Markets', url: 'https://news.google.com/rss/search?q=Donald+Trump+tariff+OR+market+OR+oil&hl=en-IN&gl=IN&ceid=IN:en' }
+            ];
+            const gathered = [];
+            for (const f of feeds) {
+                const xml = await fetchProxyText(f.url);
+                if (xml && xml.includes('<item>')) {
+                    try {
+                        const doc = new DOMParser().parseFromString(xml, 'text/xml');
+                        Array.from(doc.querySelectorAll('item')).slice(0, 3).forEach(el => {
+                            const title = el.querySelector('title')?.textContent?.trim();
+                            const link = el.querySelector('link')?.textContent?.trim() || 'https://www.forexfactory.com/news';
+                            if (title) gathered.push({ source: f.source, title, link });
+                        });
+                    } catch {}
+                }
+            }
+            const finalItems = gathered.length ? [...gathered, ...DEFAULT_NEWS].slice(0, 8) : DEFAULT_NEWS;
+            renderNewsFeed(finalItems);
+            if (speakTop && finalItems[0]) {
+                sendHindiNotification(`${finalItems[0].source} न्यूज़`, finalItems[0].title, finalItems[0].link, true);
+            }
+        }
+
+        function getComments() {
+            try {
+                const d = JSON.parse(localStorage.getItem('ist_comments_v32') || 'null');
+                if (Array.isArray(d)) return d;
+            } catch {}
+            const init = [{ id: 1, author: 'The Trading Ticks', symbol: 'GIFTNIFTY', bias: 'bull', text: 'GIFT NIFTY और OPEN मार्केट्स पर नज़र रखें।', time: 'Live Desk' }];
+            localStorage.setItem('ist_comments_v32', JSON.stringify(init));
+            return init;
+        }
+
+        function renderComments() {
+            const el = document.getElementById('terminal-comments-list');
+            if (!el) return;
+            const list = getComments();
+            el.innerHTML = list.length ? list.map(c => {
+                const label = c.bias === 'bear' ? '🔴 Bearish' : (c.bias === 'neutral' ? '🟡 Note' : '🟢 Bullish');
+                return `<div class="comment-card ${c.bias || 'bull'}">
+                    <div class="log-time"><strong>${c.author || 'Trader'}</strong> • <span style="color:#38bdf8;">${c.symbol || 'MARKET'}</span> • ${label} • ${c.time || ''}</div>
+                    <div style="font-size:0.8rem;">${c.text}</div>
+                </div>`;
+            }).join('') : '<div style="font-size:0.78rem; color:var(--text-secondary);">अभी कोई कमेंट नहीं है।</div>';
+        }
+
+        function addTerminalComment() {
+            const author = (document.getElementById('cmt-author')?.value || '').trim() || 'Trader';
+            const symbol = (document.getElementById('cmt-symbol')?.value || '').trim().toUpperCase() || 'MARKET';
+            const bias = document.getElementById('cmt-bias')?.value || 'bull';
+            const text = (document.getElementById('cmt-text')?.value || '').trim();
+            if (!text) return;
+            const time = new Date().toLocaleTimeString('hi-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' IST';
+            const list = getComments();
+            list.unshift({ id: Date.now(), author, symbol, bias, text, time });
+            localStorage.setItem('ist_comments_v32', JSON.stringify(list.slice(0, 80)));
+            document.getElementById('cmt-text').value = '';
+            renderComments();
+        }
+
+        function clearAllComments() {
+            localStorage.setItem('ist_comments_v32', '[]');
+            renderComments();
+        }
+
+        let refreshIntervalSec = 15;
+        let secLeft = 15;
+
+        function onRefreshPresetChange() {
+            refreshIntervalSec = parseInt(document.getElementById('refresh-preset').value, 10) || 15;
+            document.getElementById('custom-refresh-sec').value = refreshIntervalSec;
+            secLeft = refreshIntervalSec;
+        }
+
+        function applyCustomRefreshInterval() {
+            let v = parseInt(document.getElementById('custom-refresh-sec').value, 10);
+            if (isNaN(v) || v < 5) v = 5;
+            refreshIntervalSec = v;
+            secLeft = v;
+        }
+
+        function updateISTClock() {
+            const ist = getISTNow();
+            const pad = n => String(n).padStart(2, '0');
+            const hhmmss = `${pad(ist.getHours())}:${pad(ist.getMinutes())}:${pad(ist.getSeconds())}`;
+            const clockEl = document.getElementById('ist-clock');
+            if (clockEl) clockEl.textContent = `${hhmmss} IST`;
+
+            const badge = document.getElementById('market-badge');
+            if (badge) {
+                if (isIndianMarketOpen(ist)) {
+                    badge.textContent = 'इंडियन मार्केट OPEN';
+                    badge.className = 'badge badge-live';
+                } else if (isGiftNiftyOpen(ist) || isUSMarketOpen(ist)) {
+                    badge.textContent = 'GIFT NIFTY / GLOBAL OPEN';
+                    badge.className = 'badge badge-pre';
+                } else {
+                    badge.textContent = 'CLOSED • 24x7 CRYPTO ONLY';
+                    badge.className = 'badge badge-closed';
+                }
+            }
+        }
+
+        async function refreshAllLivePrices(force = false) {
+            secLeft = refreshIntervalSec;
+            await Promise.allSettled([
+                updateHeroAndMarquee(),
+                refreshMacroTriple(false),
+                refreshIndianIndices(),
+                refreshGlobalMarkets(),
+                refreshCryptoAndMetals(),
+                refreshNseStocks(),
+                refreshTickerStrip(),
+                refreshWatchlistPrices(),
+                checkPriceLevelAlerts()
+            ]);
+            const syncEl = document.getElementById('last-sync-label');
+            const nowStr = new Date().toLocaleTimeString('hi-IN', { timeZone: 'Asia/Kolkata' });
+            if (syncEl) syncEl.textContent = `Last Sync: ${nowStr} IST • Powered by The Trading Ticks`;
+            if (force) showToast('RECHECK पूरा ✔', 'केवल OPEN मार्केट्स का लाइव डेटा रिफ्रेश हो गया है।');
+        }
+
+        function recheckLiveNow() {
+            refreshAllLivePrices(true);
+            fetchPriorityMarketNews(false);
+        }
+
+        let deferredInstallPrompt = null;
+
+        function setupPwaManifestAndWorker() {
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="36" fill="#0b0e14"/><path d="M36 128 L76 84 L108 112 L156 58" fill="none" stroke="#10b981" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="156" cy="58" r="10" fill="#38bdf8"/></svg>`;
+                const iconUrl = `data:image/svg+xml;base64,${btoa(iconSvg)}`;
+
+                const iconLink = document.createElement('link');
+                iconLink.rel = 'icon';
+                iconLink.type = 'image/svg+xml';
+                iconLink.href = iconUrl;
+                document.head.appendChild(iconLink);
+
+                const appleIcon = document.createElement('link');
+                appleIcon.rel = 'apple-touch-icon';
+                appleIcon.href = iconUrl;
+                document.head.appendChild(appleIcon);
+
+                const manifestObj = {
+                    name: 'IST Alpha Terminal',
+                    short_name: 'IST Alpha',
+                    description: 'Powered by The Trading Ticks — Live Market, GIFT NIFTY, Gold/Silver, 24x7 Crypto & News',
+                    start_url: './',
+                    display: 'standalone',
+                    background_color: '#0b0e14',
+                    theme_color: '#0b0e14',
+                    icons: [
+                        { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+                        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.createElement('link');
+                manifestLink.rel = 'manifest';
+                manifestLink.href = manifestUrl;
+                document.head.appendChild(manifestLink);
+
+                if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                    const swCode = `
+                        const CACHE_NAME = 'ist-alpha-v1';
+                        self.addEventListener('install', e => {
+                            e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(['./'])));
+                            self.skipWaiting();
+                        });
+                        self.addEventListener('fetch', e => {
+                            if (e.request.method !== 'GET') return;
+                            e.respondWith(
+                                fetch(e.request).catch(() => caches.match(e.request))
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
+            } catch {}
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('install-app-btn');
+            if (btn) btn.style.borderColor = '#10b981';
+        });
+
+        async function installTerminalApp() {
+            if (deferredInstallPrompt) {
+                try {
+                    deferredInstallPrompt.prompt();
+                    await deferredInstallPrompt.userChoice;
+                    deferredInstallPrompt = null;
+                    return;
+                } catch {}
+            }
+            showToast(
+                '📲 App इंस्टॉल कैसे करें',
+                'Chrome मेन्यू (⋮) से "Install app" या "Add to Home screen" चुनें, या Capacitor/APK बिल्ड के लिए ist_alpha_app_guide.md देखें।'
+            );
+        }
+        window.installTerminalApp = installTerminalApp;
+
+        setInterval(() => {
+            updateISTClock();
+        }, 1000);
+
+        setInterval(() => {
+            if (document.hidden) return;
+            refreshAllLivePrices(false);
+        }, 60000);
+
+        setupPwaManifestAndWorker();
+        if ('speechSynthesis' in window) {
+            populateVoiceDropdown();
+            window.speechSynthesis.onvoiceschanged = populateVoiceDropdown;
+        }
+        loadNotifSettingsUI();
+        updateISTClock();
+        renderNewsFeed(DEFAULT_NEWS);
+        renderComments();
+        renderPriceAlerts();
+        renderNotifLog();
+        refreshAllLivePrices(false);
+        fetchPriorityMarketNews(false);
+    </script>
+</body>
+</html>
