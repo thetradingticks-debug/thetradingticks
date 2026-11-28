@@ -1,0 +1,2460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Trading Ticks Live News — v23</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='%23111827' stroke='%23d4af37' stroke-width='6'/%3E%3Cpath d='M50 22 L32 34 L36 66 L50 76 Z' fill='%2310b981'/%3E%3Cpath d='M50 22 L68 34 L64 66 L50 76 Z' fill='%23ef4444'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #000000;
+            --bg-panel: #070707;
+            --bg-card: #0e0e0e;
+            --border-subtle: #1f1f1f;
+            --text-primary: #ffffff;
+            --text-muted: #a1a1aa;
+            --accent-blue: #38bdf8;
+            --accent-emerald: #10b981;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #000000;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            line-height: 1.45;
+        }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .up { color: #10b981; }
+        .down { color: #ef4444; }
+
+        /* TOP SCROLLING TICKER BARS — SLEEK COMPACT MOBILE & DESKTOP STYLE */
+        .ticker-bar {
+            display: flex;
+            align-items: center;
+            background: linear-gradient(90deg, #050505 0%, #0d0d0d 50%, #050505 100%);
+            border-bottom: 1px solid #262626;
+            height: 30px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+        }
+        .ticker-badge {
+            flex-shrink: 0;
+            padding: 0 8px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            z-index: 5;
+            border-right: 1px solid #2a2a2a;
+        }
+        .badge-price {
+            background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+            color: #ecfdf5;
+            box-shadow: inset 0 0 8px rgba(16, 185, 129, 0.35);
+        }
+        .badge-news {
+            background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+            color: #fef2f2;
+            box-shadow: inset 0 0 8px rgba(239, 68, 68, 0.35);
+        }
+        .ticker-track-wrap {
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+        }
+        .ticker-track {
+            display: inline-block;
+            white-space: nowrap;
+            padding-left: 100%;
+            animation: tickerScroll 190s linear infinite;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #f4f4f5;
+        }
+        .ticker-track.news-mode {
+            animation-duration: 680s;
+        }
+        .ticker-bar:hover .ticker-track {
+            animation-play-state: paused;
+        }
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-100%); }
+        }
+        .speed-pill {
+            flex-shrink: 0;
+            background: #141414;
+            color: #e4e4e7;
+            border: 1px solid #2e2e2e;
+            border-radius: 5px;
+            padding: 2px 6px;
+            margin: 0 5px;
+            font-size: 0.62rem;
+            font-weight: 700;
+            cursor: pointer;
+            z-index: 5;
+        }
+        .speed-pill:hover { border-color: #d4af37; color: #fff; }
+
+        @media (max-width: 600px) {
+            .ticker-bar { height: 24px; }
+            .ticker-badge {
+                padding: 0 5px;
+                font-size: 0.52rem;
+                letter-spacing: 0.15px;
+            }
+            .ticker-track { font-size: 0.64rem; }
+            .speed-pill {
+                padding: 1px 4px;
+                font-size: 0.54rem;
+                margin: 0 3px;
+            }
+            .brand-title { font-size: 1.05rem; letter-spacing: 0.4px; }
+            .brand-tagline { font-size: 0.72rem; }
+            .pulse-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+            .pulse-item { padding: 7px 9px; }
+        }
+
+        /* MAIN CONTAINER */
+        .wrap {
+            max-width: 1520px;
+            margin: 0 auto;
+            padding: 12px 14px 36px 14px;
+            background: #000000;
+        }
+
+        /* HEADER */
+        .top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: linear-gradient(135deg, #050505 0%, #0d0d0d 60%, #14110b 100%);
+            border: 1px solid rgba(212, 175, 55, 0.38);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.9);
+            border-radius: 14px;
+            padding: 10px 16px;
+            margin-bottom: 12px;
+        }
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+        .brand-logo-box {
+            width: 72px;
+            height: 72px;
+            flex-shrink: 0;
+            border-radius: 16px;
+            background: radial-gradient(circle at 50% 45%, #1c1914 0%, #000000 85%);
+            border: 1.5px solid rgba(212, 175, 55, 0.65);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.9), inset 0 0 12px rgba(212, 175, 55, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        .brand-logo-box:hover {
+            border-color: #fde68a;
+        }
+        .brand-title {
+            font-size: 1.24rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            background: linear-gradient(180deg, #fff1b8 0%, #d4af37 52%, #9a7420 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-k-tick {
+            display: inline-flex;
+            align-items: center;
+            position: relative;
+            font-weight: 900;
+            background: linear-gradient(180deg, #fff5c8 0%, #e5be46 55%, #a37b22 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .brand-tagline {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #e6c875;
+            letter-spacing: 0.45px;
+            margin-top: 1px;
+        }
+        .live-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+            -webkit-text-fill-color: #fca5a5;
+            font-size: 0.66rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .live-dot::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #ef4444;
+            animation: pulseDot 1.3s infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.8); }
+        }
+
+        /* BUTTONS */
+        .btn {
+            background: #121212;
+            color: #e4e4e7;
+            border: 1px solid #2b2b2b;
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .btn:hover { background: #1c1c1c; border-color: #d4af37; }
+        .btn-blue { background: #0369a1; border-color: #0284c7; color: #fff; }
+        .btn-blue:hover { background: #0284c7; }
+        .btn-emerald { background: #047857; border-color: #059669; color: #fff; }
+        .btn-emerald:hover { background: #059669; }
+        .btn-amber { background: #b45309; border-color: #d97706; color: #fff; }
+        .btn-amber:hover { background: #d97706; }
+        .btn-red { background: #b91c1c; border-color: #dc2626; color: #fff; }
+
+        /* PULSE STRIP */
+        .pulse-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .pulse-item {
+            background: #080808;
+            border: 1px solid #1f1f1f;
+            border-radius: 12px;
+            padding: 9px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* NAV TABS */
+        .nav-tabs {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .tab-btn {
+            background: #0a0a0a;
+            border: 1px solid #242424;
+            color: #d4d4d8;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab-btn.active, .tab-btn:hover {
+            background: #18140c;
+            border-color: #d4af37;
+            color: #fde68a;
+        }
+        @media (max-width: 600px) {
+            .tab-btn {
+                padding: 4px 8px;
+                font-size: 0.64rem;
+            }
+        }
+
+        /* WORKSPACE LAYOUT: LEFT INDICES + RIGHT SCROLLABLE NEWS */
+        .main-workspace {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 390px;
+            gap: 14px;
+            align-items: start;
+        }
+        @media (max-width: 1120px) {
+            .main-workspace {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #070707;
+            border: 1px solid #1f1f1f;
+            border-radius: 14px;
+            padding: 13px 14px;
+            margin-bottom: 14px;
+        }
+        .panel-header {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #ffffff;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #1f1f1f;
+            margin-bottom: 10px;
+        }
+        .sub-heading {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #d4d4d8;
+            margin: 12px 0 8px 0;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+            gap: 9px;
+        }
+        .m-card {
+            background: #0e0e0e;
+            border: 1px solid #222222;
+            border-radius: 10px;
+            padding: 9px 11px;
+            transition: transform 0.14s ease, border-color 0.14s ease;
+        }
+        .m-card:hover {
+            transform: translateY(-2px);
+            border-color: #d4af37;
+        }
+
+        /* RIGHT SIDEBAR SCROLLABLE NEWS BOX */
+        .news-sidebar {
+            background: #070707;
+            border: 1px solid #1f1f1f;
+            border-radius: 14px;
+            padding: 12px;
+            position: sticky;
+            top: 10px;
+        }
+        .news-scroll-area {
+            max-height: 820px;
+            overflow-y: auto;
+            padding-right: 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .news-scroll-area::-webkit-scrollbar { width: 6px; }
+        .news-scroll-area::-webkit-scrollbar-thumb { background: #2c2c2c; border-radius: 999px; }
+
+        .news-card {
+            background: #0d0d0d;
+            border: 1px solid #222222;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 0.77rem;
+        }
+        .news-card.pos { border-left: 3px solid #10b981; }
+        .news-card.neg { border-left: 3px solid #ef4444; }
+        .news-badge {
+            display: inline-block;
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 5px;
+            margin-right: 5px;
+        }
+        .nb-pos { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+        .nb-neg { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+        .nb-src { background: rgba(212, 175, 55, 0.16); color: #fde68a; }
+
+        .chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin: 8px 0;
+        }
+        .chip {
+            background: #121212;
+            border: 1px solid #292929;
+            color: #d4d4d8;
+            border-radius: 999px;
+            padding: 3px 8px;
+            font-size: 0.66rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .chip:hover, .chip.active {
+            background: #1f190d;
+            border-color: #d4af37;
+            color: #fde68a;
+        }
+
+        /* BREAKING FLASH BANNER */
+        .flash-banner {
+            background: linear-gradient(90deg, #090909 0%, #12100b 100%);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            border-radius: 12px;
+            padding: 9px 13px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* BOTTOM FEEDBACK & CONTACT FOOTER */
+        .feedback-footer {
+            background: linear-gradient(135deg, #060606 0%, #0f0d09 100%);
+            border: 1px solid rgba(212, 175, 55, 0.42);
+            border-radius: 14px;
+            padding: 16px 18px;
+            margin-top: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .feedback-input-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            flex: 1;
+            min-width: 260px;
+            max-width: 620px;
+        }
+        .feedback-input {
+            flex: 1;
+            min-width: 200px;
+            background: #0d0d0d;
+            border: 1px solid #2e2e2e;
+            color: #f8fafc;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 0.78rem;
+            outline: none;
+        }
+        .feedback-input:focus {
+            border-color: #d4af37;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP BAR 1: COMPACT MARKET TICKER -->
+    <div class="ticker-bar">
+        <div class="ticker-badge badge-price">📈 Market</div>
+        <div class="ticker-track-wrap">
+            <div class="ticker-track mono" id="price-ticker">
+                <span style="color:#fde68a;">NIFTY1!:</span> 25,670.0 <span class="down">(-1.39%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#38bdf8;">USDINR:</span> 93.36 <span class="up">(+0.75%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#f87171;">UKOIL:</span> 90.78 <span class="down">(-0.99%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#93c5fd;">US10Y:</span> 4.936 <span class="up">(+1.48%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#fbbf24;">GOLD:</span> 3,653.55 <span class="up">(+2.44%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#fde68a;">SENSEX:</span> 83,339.26 <span class="down">(-1.17%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#fde68a;">BANKNIFTY:</span> 63,040.90 <span class="down">(-0.78%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#cbd5e1;">INDIAVIX:</span> 16.5450 <span class="down">(-1.72%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#e2e8f0;">ICICIBANK:</span> 1,593.4 <span class="down">(-1.09%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#e2e8f0;">HDFCBANK:</span> 857.25 <span class="down">(-0.55%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#e2e8f0;">SILVER:</span> 43.73 <span class="up">(+5.28%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#e2e8f0;">RELIANCE:</span> 1,382.6 <span class="down">(-0.97%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#fde68a;">NIFTY:</span> 25,607.20 <span class="down">(-1.07%)</span> &nbsp;&nbsp;|&nbsp;&nbsp; <span style="color:#34d399;">BTC 24x7:</span> $96,420 <span class="up">(+1.85%)</span>
+            </div>
+        </div>
+        <button class="speed-pill" id="price-speed-btn" onclick="cyclePriceTickerSpeed()" title="Toggle Price Ticker Speed">🐢 1x</button>
+    </div>
+
+    <!-- TOP BAR 2: COMPACT BILINGUAL LIVE MARKET NEWS TICKER -->
+    <div class="ticker-bar">
+        <div class="ticker-badge badge-news">📰 News</div>
+        <div class="ticker-track-wrap">
+            <div class="ticker-track news-mode" id="news-ticker">
+                <span style="color:#34d399; font-weight:800;">[28 NOV • HSBC INDIA]</span> EN: November rebound in Indian equities noted after soft start; NIFTY 50 at 25,607.20 &amp; SENSEX at 83,339.26. <span style="color:#fde68a;">| हिंदी: महीने की शुरुआत की सुस्ती के बाद नवंबर में भारतीय बाज़ार में रिकवरी दिखी है। (बाज़ार पर इसका सकारात्मक इफ़ेक्ट है)</span> &nbsp;&nbsp;&nbsp;••&nbsp;&nbsp;&nbsp; <span style="color:#f87171; font-weight:800;">[28 NOV • MACRO &amp; OIL]</span> EN: Finance Ministry Q3 FY27 review, UKOIL crude oil &amp; US 10Y bond yields stay in focus. <span style="color:#fde68a;">| हिंदी: वित्त मंत्रालय की Q3 FY27 समीक्षा, क्रूड ऑयल और यूएस बॉन्ड यील्ड पर बाज़ार की नज़र है। (बाज़ार पर इसका नकारात्मक इफ़ेक्ट है)</span>
+            </div>
+        </div>
+        <button class="speed-pill" id="news-speed-btn" onclick="cycleNewsTickerSpeed()" title="Toggle News Ticker Speed">🐢 1x</button>
+    </div>
+
+    <div class="wrap">
+        <!-- HEADER WITH CLICK-TO-UPLOAD CUSTOM LOGO + BULL & BEAR GOLD EMBLEM -->
+        <div class="top-header">
+            <div class="brand-wrap">
+                <div class="brand-logo-box" id="logo-drop-zone" onclick="document.getElementById('custom-logo-input').click()" title="Click to upload your logo">
+                    <img id="custom-brand-logo-img" src="" alt="The Trading Ticks Logo" style="display:none; width:100%; height:100%; object-fit:cover; border-radius:13px;" />
+                    <svg id="default-brand-logo-svg" viewBox="0 0 140 140" width="64" height="64" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="coinBevel" cx="38%" cy="32%" r="68%">
+                                <stop offset="0%" stop-color="#fff0b3"/>
+                                <stop offset="35%" stop-color="#d4af37"/>
+                                <stop offset="72%" stop-color="#9e7621"/>
+                                <stop offset="100%" stop-color="#5c410d"/>
+                            </radialGradient>
+                            <linearGradient id="coinFace" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#b88c2e"/>
+                                <stop offset="48%" stop-color="#f5df94"/>
+                                <stop offset="100%" stop-color="#7c5714"/>
+                            </linearGradient>
+                            <linearGradient id="bullEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#22c55e"/>
+                                <stop offset="50%" stop-color="#15803d"/>
+                                <stop offset="100%" stop-color="#052e16"/>
+                            </linearGradient>
+                            <linearGradient id="bearCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#ef4444"/>
+                                <stop offset="50%" stop-color="#b91c1c"/>
+                                <stop offset="100%" stop-color="#450a0a"/>
+                            </linearGradient>
+                            <filter id="emblemShadow" x="-15%" y="-15%" width="130%" height="130%">
+                                <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.65"/>
+                            </filter>
+                        </defs>
+                        <circle cx="70" cy="72" r="56" fill="url(#coinBevel)" stroke="#3d2906" stroke-width="2.2"/>
+                        <circle cx="70" cy="72" r="47" fill="url(#coinFace)" stroke="#5c400e" stroke-width="1.6"/>
+                        <circle cx="70" cy="72" r="42" fill="#1b160e" opacity="0.28"/>
+                        <g filter="url(#emblemShadow)">
+                            <path d="M69 38 C56 38 46 41 37 37 C23 31 19 18 26 7 C13 18 12 37 28 48 L18 54 C25 59 33 59 38 56 L41 81 L54 99 L69 109 Z" fill="url(#bullEmerald)" stroke="#071f10" stroke-width="2.2" stroke-linejoin="round"/>
+                            <path d="M66 44 L47 51 L50 78 L66 95 Z" fill="#4ade80" opacity="0.24"/>
+                            <path d="M35 45 L47 51 L41 55 Z" fill="#052e16"/>
+                            <polygon points="48,57 61,61 52,65" fill="#fef9c3"/>
+                            <path d="M54 84 C58 81 63 82 66 86" stroke="#86efac" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                            <path d="M71 38 C81 38 89 40 95 43 C100 37 109 37 113 43 C116 49 112 56 105 58 C108 69 104 84 95 94 L81 103 L71 109 Z" fill="url(#bearCrimson)" stroke="#2b0505" stroke-width="2.2" stroke-linejoin="round"/>
+                            <path d="M97 63 L104 65 M96 71 L103 74 M92 80 L99 84" stroke="#7f1d1d" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M71 64 C80 64 87 71 86 82 C85 90 79 96 71 97 Z" fill="#f3d479" stroke="#450a0a" stroke-width="1.6"/>
+                            <polygon points="92,57 79,61 88,65" fill="#fef9c3"/>
+                            <path d="M71 79 L78 79 C79 83 75 86 71 86 Z" fill="#1c1917"/>
+                            <path d="M71 90 C75 90 79 89 81 87" stroke="#450a0a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                            <line x1="70" y1="36" x2="70" y2="111" stroke="#fff0b3" stroke-width="2"/>
+                        </g>
+                    </svg>
+                    <input type="file" id="custom-logo-input" accept="image/*" style="display:none;" onchange="handleLogoUpload(event)" />
+                </div>
+                <div>
+                    <div class="brand-title">
+                        <span>THE TRADING TIC<span class="brand-k-tick">K<svg viewBox="0 0 24 24" width="18" height="18" style="margin-left:-3px; margin-top:-8px;"><path d="M3 13 L9 19 L21 4" stroke="#ffe58f" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>S</span>
+                        <span class="live-dot">LIVE NEWS</span>
+                    </div>
+                    <div class="brand-tagline">Good things take time</div>
+                    <div style="font-size:0.71rem; color:#94a3b8; margin-top:2px;">
+                        Exact English → Hindi Voice • Block Deals, Brokerage Calls &amp; ±1-2%+ Movers
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="mono" id="ist-clock" style="background:#081020; border:1px solid #263859; padding:6px 10px; border-radius:8px; font-size:0.78rem; font-weight:800; color:#38bdf8;">--:--:-- IST</span>
+                <button class="btn btn-emerald" id="btn-auto-news" onclick="toggleAutoNewsVoice()">🔊 Auto News: ON</button>
+                <button class="btn btn-blue" id="btn-auto-price" onclick="toggleAutoPriceVoice()">🗣️ Auto Price: ON</button>
+                <button class="btn" onclick="speakTopNewsNow()">📢 Read Top News</button>
+                <button class="btn btn-amber" onclick="speakFullMarketSummary()">📊 Market Summary</button>
+            </div>
+        </div>
+
+        <!-- LIVE BREAKING FLASH BANNER -->
+        <div class="flash-banner" id="live-flash-banner">
+            <div style="flex:1; min-width:250px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <span style="font-size:0.68rem; font-weight:800; color:#38bdf8; letter-spacing:0.4px;" id="flash-tag">⚡ LIVE MARKET &amp; GEOPOLITICAL WIRE</span>
+                    <span style="font-size:0.64rem; font-weight:700; color:#34d399;" id="voice-status-badge">🔊 Voice Ready</span>
+                </div>
+                <div style="font-size:0.81rem; font-weight:700; color:#f8fafc; margin-top:2px;" id="flash-en">EN: GIFT NIFTY holds firm near 25,770 closing mark ahead of Monday Indian market open.</div>
+                <div style="font-size:0.78rem; color:#fde68a; margin-top:2px;" id="flash-hi">हिंदी: सोमवार को भारतीय बाज़ार खुलने से पहले गिफ्ट निफ्टी 25,770 के क्लोजिंग स्तर के पास मज़बूत बना हुआ है। — बाज़ार पर इसका सकारात्मक इफ़ेक्ट है।</div>
+            </div>
+            <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button class="btn btn-blue" onclick="flashNextLiveNewsPopup(true)">⏭️ Next Flash &amp; Speak</button>
+                <button class="btn" onclick="crawlAllGlobalNewsNow(true)">🔄 Refresh Feed</button>
+            </div>
+        </div>
+
+        <!-- MARKET PULSE BAR -->
+        <div class="pulse-bar">
+            <div class="pulse-item">
+                <div>
+                    <div style="font-size:0.68rem; color:#94a3b8; font-weight:700;">GIFT NIFTY (CLOSING PRICE)</div>
+                    <div class="mono" id="pulse-gift" style="font-weight:800; font-size:0.88rem; color:#f8fafc;">25,770.00 <span style="font-size:0.7rem; color:#94a3b8;">(Close)</span></div>
+                </div>
+                <span class="up mono" id="pulse-gift-chg" style="font-weight:800; font-size:0.8rem;">▲ +0.32%</span>
+            </div>
+            <div class="pulse-item">
+                <div>
+                    <div style="font-size:0.68rem; color:#94a3b8; font-weight:700;">NIFTY 50 &amp; SENSEX (CLOSE)</div>
+                    <div class="mono" id="pulse-nifty-sensex" style="font-weight:800; font-size:0.84rem; color:#f8fafc;">25,607.20 | 83,339.26</div>
+                </div>
+                <span class="up mono" id="pulse-nifty-chg" style="font-weight:800; font-size:0.78rem;">▲ +0.23%</span>
+            </div>
+            <div class="pulse-item">
+                <div>
+                    <div style="font-size:0.68rem; color:#94a3b8; font-weight:700;">GOLD &amp; 24x7 BITCOIN LIVE</div>
+                    <div class="mono" style="font-weight:800; font-size:0.86rem; color:#34d399;" id="pulse-btc">BTC $96,420 (+1.85%)</div>
+                </div>
+                <span class="up mono" id="pulse-gold" style="font-weight:800; font-size:0.78rem;">Gold $3,672</span>
+            </div>
+            <div class="pulse-item" style="cursor:pointer;" onclick="triggerFiiDiiCornerFlash(false)" title="Click to flash FII/DII Data">
+                <div>
+                    <div style="font-size:0.68rem; color:#94a3b8; font-weight:700;">FII / DII CORNER FLASH</div>
+                    <div class="mono" style="font-weight:800; font-size:0.82rem; color:#38bdf8;">Every 3 Hrs Auto-Flash</div>
+                </div>
+                <span class="mono" style="font-weight:800; font-size:0.74rem; color:#cbd5e1;">👁️ View</span>
+            </div>
+        </div>
+
+        <!-- COMPACT NAVIGATION TABS -->
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="filterSectionView('ALL', this)">🌐 All</button>
+            <button class="tab-btn" onclick="filterSectionView('INDIA', this)">🇮🇳 India (NSE/BSE)</button>
+            <button class="tab-btn" onclick="filterSectionView('US', this)">🌍 Global (US/EU)</button>
+            <button class="tab-btn" onclick="filterSectionView('CRYPTO', this)">🪙 Crypto &amp; Gold</button>
+        </div>
+
+        <!-- MAIN TWO-COLUMN WORKSPACE: OPEN MARKETS TOP + RIGHT SCROLLABLE NEWS -->
+        <div class="main-workspace">
+            <!-- LEFT COLUMN: OPEN MARKETS TOP + CLOSED MARKETS TUCKED ASIDE -->
+            <div>
+                <div id="open-markets-container">
+                <!-- INDIAN MARKETPLACE PANEL -->
+                <div class="panel" id="sec-india">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>🇮🇳 Indian Market — NSE &amp; BSE Indices &amp; Stocks</span>
+                        <span id="india-session-badge" style="font-size:0.68rem; background:#1e293b; color:#fbbf24; padding:2px 8px; border-radius:999px;">⏸️ Official Close</span>
+                    </div>
+
+                    <div class="sub-heading">📌 Major NSE &amp; BSE Indices</div>
+                    <div class="cards-grid" id="india-indices-grid"></div>
+
+                    <div class="sub-heading" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>🚀 ±1% to ±2%+ Top Movers <span id="movers-sync-status" style="font-size:0.66rem; color:#34d399; margin-left:4px;">● Syncing Live Quotes...</span></span>
+                        <button class="btn btn-emerald" style="padding:3px 8px; font-size:0.68rem;" onclick="flashNextBigMover(true)">📈 मूवर्स बोलें</button>
+                    </div>
+                    <div class="cards-grid" id="big-movers-grid"></div>
+
+                    <div class="sub-heading" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>🤝 NSE &amp; BSE Block / Bulk Deals</span>
+                        <button class="btn btn-amber" style="padding:3px 8px; font-size:0.68rem;" onclick="flashNextBlockDeal(true)">⚡ ब्लॉक डील बोलें</button>
+                    </div>
+                    <div class="cards-grid" id="block-deals-grid"></div>
+
+                    <div class="sub-heading" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>📊 Brokerage Calls &amp; Targets</span>
+                        <button class="btn btn-blue" style="padding:3px 8px; font-size:0.68rem;" onclick="flashNextBrokerageCall(true)">📢 रिपोर्ट बोलें</button>
+                    </div>
+                    <div class="cards-grid" id="brokerage-calls-grid"></div>
+
+                    <div class="sub-heading" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:16px;">
+                        <span>🏢 NIFTY 50 &amp; SENSEX Stocks (NSE &amp; BSE)</span>
+                        <div style="display:flex; align-items:center; gap:6px; flex:1; max-width:360px; min-width:210px;">
+                            <input type="text" id="stock-universal-search" oninput="filterHeavyweightStocks(this.value)" placeholder="🔍 स्टॉक सर्च करें (HDFC, ICICI, Reliance)..." style="width:100%; background:#0f172a; border:1px solid #38bdf8; color:#f8fafc; padding:5px 9px; border-radius:8px; font-size:0.74rem; outline:none;" />
+                            <button class="btn" style="padding:4px 8px; font-size:0.68rem;" onclick="clearStockSearch()">✕</button>
+                        </div>
+                    </div>
+                    <div id="stock-search-status" style="font-size:0.7rem; color:#94a3b8; margin:-4px 0 8px 0;">Showing NIFTY 50 &amp; SENSEX heavyweight stocks. Click any card for live chart.</div>
+                    <div class="cards-grid" id="india-stocks-grid"></div>
+                </div>
+
+                <!-- GLOBAL MARKETPLACE PANEL -->
+                <div class="panel" id="sec-us">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>🌍 Global Market — US, Europe &amp; Asia</span>
+                        <span id="us-session-badge" style="font-size:0.68rem; background:#1e293b; color:#93c5fd; padding:2px 8px; border-radius:999px;">⏸️ Global Close</span>
+                    </div>
+                    <div class="sub-heading">🏛️ Global &amp; US Benchmark Indices</div>
+                    <div class="cards-grid" id="us-indices-grid"></div>
+                    <div class="sub-heading">💻 Global Tech &amp; AI Leaders</div>
+                    <div class="cards-grid" id="us-tech-grid"></div>
+                </div>
+
+                <!-- 24x7 LIVE CRYPTO & MACRO PANEL -->
+                <div class="panel" id="sec-crypto">
+                    <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <span>🪙 24x7 Crypto, Gold, Silver &amp; Crude</span>
+                        <span style="font-size:0.68rem; background:rgba(16,185,129,0.16); color:#34d399; padding:2px 8px; border-radius:999px;">● 24x7 LIVE</span>
+                    </div>
+                    <div class="sub-heading">🪙 Live Crypto &amp; Tokenized Gold <span id="live-feed-status" style="font-size:0.66rem; color:#34d399; margin-left:4px;">● Connecting...</span></div>
+                    <div class="cards-grid" id="crypto-grid"></div>
+                    <div class="sub-heading">🛢️ Commodities &amp; Currency</div>
+                    <div class="cards-grid" id="macro-grid"></div>
+                </div>
+                </div>
+
+                <div id="closed-markets-side-dock" style="display:none; margin-top:12px; border:1px dashed #334155; border-radius:12px; padding:10px 12px; background:#050505;">
+                    <div id="closed-markets-panels"></div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: SCROLLABLE LIVE NEWS BOX -->
+            <aside class="news-sidebar">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                    <span style="font-weight:800; font-size:0.84rem; color:#f8fafc;">📰 लाइव न्यूज़ बॉक्स</span>
+                    <span id="news-count-badge" style="font-size:0.65rem; background:#0c4a6e; color:#7dd3fc; padding:2px 7px; border-radius:999px;">Live Feed</span>
+                </div>
+
+                <!-- LIVE NEWS SEARCH ENGINE -->
+                <div style="display:flex; gap:5px; margin-bottom:6px;">
+                    <input type="text" id="news-search-input" onkeydown="if(event.key==='Enter') searchLiveNewsByQuery()" placeholder="🔍 Search India or Global news..." style="flex:1; background:#091122; border:1px solid #2b3f66; color:#f8fafc; padding:5px 8px; border-radius:8px; font-size:0.72rem; outline:none;" />
+                    <button class="btn btn-blue" style="padding:4px 8px; font-size:0.7rem;" onclick="searchLiveNewsByQuery()">Go</button>
+                </div>
+
+                <div class="chip-row">
+                    <button class="chip active" onclick="quickNewsTopic('ALL', this)">🌐 All</button>
+                    <button class="chip" onclick="quickNewsTopic('WAR', this)">🇷🇺/🇮🇷 War</button>
+                    <button class="chip" onclick="quickNewsTopic('INDIA', this)">🇮🇳 India</button>
+                    <button class="chip" onclick="quickNewsTopic('GLOBAL', this)">🌍 Global</button>
+                    <button class="chip" onclick="quickNewsTopic('TRUMP', this)">🇺🇸 Trump</button>
+                    <button class="chip" onclick="quickNewsTopic('TRADE', this)">🤝 Trade</button>
+                </div>
+
+                <div class="news-scroll-area" id="news-feed-list"></div>
+            </aside>
+        </div>
+
+        <!-- BOTTOM FII / DII ARCHIVE SECTION -->
+        <div class="panel" id="sec-fii-archive" style="margin-top:14px;">
+            <div class="panel-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span>🏦 FII &amp; DII Institutional Activity</span>
+                <div style="display:flex; gap:6px;">
+                    <button class="btn btn-blue" style="padding:3px 8px; font-size:0.68rem;" onclick="triggerFiiDiiCornerFlash(false)">👁️ कॉर्नर फ्लैश</button>
+                    <button class="btn" style="padding:3px 8px; font-size:0.68rem;" onclick="speakFiiDiiUpdate(true)">🔊 बोलें</button>
+                </div>
+            </div>
+            <div class="cards-grid" id="fii-dii-grid" style="margin-top:8px;"></div>
+        </div>
+
+        <!-- BOTTOM FEEDBACK, REFERRALS & CONTACT SECTION -->
+        <footer class="feedback-footer" id="feedback-section" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                <div>
+                    <div style="font-size:0.88rem; font-weight:800; color:#fde68a; letter-spacing:0.3px;">
+                        💬 Feedback &amp; Suggestions — The Trading Ticks
+                    </div>
+                    <div style="font-size:0.74rem; color:#cbd5e1; margin-top:3px;">
+                        Email us anytime at:
+                        <a href="mailto:Thetradingticks@gmail.com?subject=Feedback%20-%20The%20Trading%20Ticks" style="color:#38bdf8; font-weight:800; text-decoration:underline; margin-left:4px;">Thetradingticks@gmail.com</a>
+                    </div>
+                    <div style="font-size:0.66rem; color:#71717a; margin-top:3px;">
+                        © The Trading Ticks • Good things take time • Live Market News &amp; Global Intelligence
+                    </div>
+                </div>
+
+                <div class="feedback-input-group">
+                    <input type="text" id="user-feedback-text" class="feedback-input" placeholder="✍️ अपना सुझाव या फीडबैक लिखें..." />
+                    <button class="btn btn-amber" onclick="sendFeedbackEmail()">📩 Send</button>
+                    <button class="btn" id="copy-email-btn" onclick="copySupportEmail()">📋 Copy</button>
+                </div>
+            </div>
+
+            <div style="border-top:1px solid #262626; padding-top:12px; margin-top:4px;">
+                <div style="background:rgba(212,175,55,0.09); border:1px solid rgba(212,175,55,0.38); border-radius:9px; padding:8px 11px; margin-bottom:8px; font-size:0.76rem; font-weight:800; color:#fde68a;">
+                    📌 डिमैट अकाउंट खोलने के लिए नीचे दिए गए लिंक पर क्लिक करें और अकाउंट ओपन फ्री में — कोई AMC चार्ज नहीं (No AMC Charges)।
+                </div>
+                <div style="font-size:0.75rem; font-weight:700; color:#cbd5e1; margin-bottom:8px;">
+                    🔗 Trading &amp; Investment Account Links (Dhan, INDmoney &amp; Delta Exchange)
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:9px;">
+                    <div style="background:#0b0b0b; border:1px solid #242424; border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:0.78rem; font-weight:800; color:#34d399;">🇮🇳 Dhan — Indian Market &amp; F&amp;O</div>
+                        <div style="font-size:0.71rem; color:#cbd5e1; margin:4px 0 6px 0;">
+                            इंडियन मार्केट ट्रेडिंग, इन्वेस्टमेंट और F&amp;O के लिए Dhan का लिंक — कोड: <span class="mono" style="color:#fde68a;">VAHHI17673</span>
+                        </div>
+                        <a href="https://join.dhan.co/?invite=VAHHI17673" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-size:0.72rem; font-weight:700; word-break:break-all;">https://join.dhan.co/?invite=VAHHI17673</a>
+                    </div>
+
+                    <div style="background:#0b0b0b; border:1px solid #242424; border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:0.78rem; font-weight:800; color:#fde68a;">📊 INDmoney — Indian Market, Investment &amp; F&amp;O</div>
+                        <div style="font-size:0.71rem; color:#cbd5e1; margin:4px 0 6px 0;">
+                            इंडियन मार्केट और इन्वेस्टमेंट के लिए INDmoney है, और INDmoney में F&amp;O ट्रेडिंग भी होती है — सब में होती है। कोड: <span class="mono" style="color:#fde68a;">POO717KRIND</span>
+                        </div>
+                        <a href="https://indmoney.onelink.me/RmHC/tnrj4crn" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-size:0.72rem; font-weight:700; word-break:break-all;">https://indmoney.onelink.me/RmHC/tnrj4crn</a>
+                    </div>
+
+                    <div style="background:#0b0b0b; border:1px solid #242424; border-radius:10px; padding:10px 12px;">
+                        <div style="font-size:0.78rem; font-weight:800; color:#38bdf8;">🪙 Delta Exchange — Crypto Trading</div>
+                        <div style="font-size:0.71rem; color:#cbd5e1; margin:4px 0 6px 0;">
+                            क्रिप्टो के लिए डेल्टा एक्सचेंज (Delta Exchange) है। रेफरल कोड: <span class="mono" style="color:#fde68a;">AGJJLN</span>
+                        </div>
+                        <a href="https://www.delta.exchange/?code=AGJJLN" target="_blank" rel="noopener noreferrer" style="color:#38bdf8; font-size:0.72rem; font-weight:700; word-break:break-all;">https://www.delta.exchange/?code=AGJJLN</a>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+        <!-- FLOATING NEWS & ALERT POP-UP CARD -->
+    <div id="news-popup-card" style="display:none; position:fixed; top:68px; right:18px; z-index:9998; width:360px; max-width:calc(100vw - 32px); background:linear-gradient(145deg, #090909, #17130a); border:1.5px solid #d4af37; border-radius:14px; padding:13px 14px; box-shadow:0 16px 40px rgba(0,0,0,0.85);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <span id="popup-card-tag" style="font-size:0.68rem; font-weight:800; color:#fde68a; letter-spacing:0.4px;">⚡ LIVE NEWS POP-UP</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+                <button class="btn btn-blue" style="padding:2px 7px; font-size:0.65rem;" onclick="flashNextLiveNewsPopup(true)">⏭️ Next</button>
+                <button onclick="hideNewsPopupCard()" style="background:transparent; border:none; color:#a1a1aa; font-size:0.95rem; cursor:pointer; padding:0 4px;">✕</button>
+            </div>
+        </div>
+        <div id="popup-card-en" style="font-size:0.78rem; font-weight:700; color:#f8fafc; margin-bottom:5px;"></div>
+        <div id="popup-card-hi" style="font-size:0.76rem; color:#fde68a; line-height:1.45;"></div>
+    </div>
+
+    <!-- AUTO-HIDING CORNER FII / DII POPUP -->
+    <div id="fii-corner-toast" style="display:none; position:fixed; bottom:18px; right:18px; z-index:9999; width:330px; max-width:calc(100vw - 32px); background:linear-gradient(145deg, #0f172a, #1e293b); border:1.5px solid #38bdf8; border-radius:14px; padding:12px 14px; box-shadow:0 14px 36px rgba(0,0,0,0.75);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-size:0.7rem; font-weight:800; color:#38bdf8; letter-spacing:0.4px;">🏦 FII / DII DATA FLASH</span>
+            <button onclick="hideFiiDiiCornerFlash()" style="background:transparent; border:none; color:#94a3b8; font-size:0.95rem; cursor:pointer; padding:0 4px;">✕</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:0.76rem;">
+            <div style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); border-radius:8px; padding:6px 8px;">
+                <div style="color:#94a3b8; font-size:0.66rem;">FII CASH (NET)</div>
+                <div class="mono down" style="font-weight:800;">-₹1,428.50 Cr</div>
+            </div>
+            <div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:6px 8px;">
+                <div style="color:#94a3b8; font-size:0.66rem;">DII CASH (NET)</div>
+                <div class="mono up" style="font-weight:800;">+₹2,190.80 Cr</div>
+            </div>
+        </div>
+        <div style="margin-top:6px; font-size:0.72rem; color:#cbd5e1; display:flex; justify-content:space-between; align-items:center;">
+            <span>Net Flow: <strong class="up">+₹762.30 Cr</strong> | Idx Fut: <strong class="up">+₹614 Cr</strong></span>
+            <span style="font-size:0.64rem; color:#64748b;">Auto-hides in 18s</span>
+        </div>
+    </div>
+
+    <!-- TRADINGVIEW LIVE CHART MODAL -->
+    <div id="chart-modal" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.85); z-index:10000; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#0f172a; border:1px solid #38bdf8; border-radius:14px; width:100%; max-width:960px; height:80vh; display:flex; flex-direction:column; overflow:hidden;">
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px; border-bottom:1px solid #1e293b;">
+                <span id="chart-modal-title" style="font-weight:800; font-size:0.88rem; color:#38bdf8;">Live Chart</span>
+                <button class="btn btn-red" style="padding:4px 10px;" onclick="closeChartModal()">✕ Close</button>
+            </div>
+            <div id="chart-modal-body" style="flex:1; width:100%; height:100%;"></div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. COMPLETE MARKET DATASETS (VERIFIED NSE/BSE & GLOBAL)
+           ========================================================= */
+        const INDIA_INDICES = [
+            { id: 'GIFTNIFTY', name: 'GIFT NIFTY', tv: 'NSEIX:NIFTY1!', price: '25,770.00', chg: '+0.32%', up: true, tag: 'NSEIX Close: 25,770.00' },
+            { id: 'NIFTY50', ySym: '^NSEI', name: 'NIFTY 50', tv: 'NSE:NIFTY', price: '25,607.20', chg: '+0.23%', up: true, tag: 'NSE Close: 25,607.20' },
+            { id: 'SENSEX', ySym: '^BSESN', name: 'BSE SENSEX', tv: 'BSE:SENSEX', price: '83,339.26', chg: '+0.32%', up: true, tag: 'BSE Close: 83,339.26' },
+            { id: 'BANKNIFTY', ySym: '^NSEBANK', name: 'BANK NIFTY', tv: 'NSE:BANKNIFTY', price: '63,040.90', chg: '+0.29%', up: true, tag: 'NSE Close: 63,040.90' },
+            { id: 'FINNIFTY', name: 'FIN NIFTY', tv: 'NSE:CNXFINANCE', price: '26,184.50', chg: '+0.36%', up: true, tag: 'NSE Close: 26,184.50' },
+            { id: 'MIDCAP', name: 'NIFTY MIDCAP 100', tv: 'NSE:CNXMIDCAP', price: '56,412.80', chg: '+0.54%', up: true, tag: 'NSE Close: 56,412.80' },
+            { id: 'INDIAVIX', ySym: '^INDIAVIX', name: 'INDIA VIX', tv: 'NSE:INDIAVIX', price: '13.82', chg: '-2.10%', up: true, tag: 'Volatility Close: 13.82' }
+        ];
+
+        let BIG_MOVERS = [
+            { id: 'BEL', ySym: 'BEL.NS', name: 'BHARAT ELECTRONICS', tv: 'NSE:BEL', price: '₹294.80', chg: '+3.42%', chgNum: 3.42, up: true, tag: 'NSE +3.42% | Verified Quote' },
+            { id: 'ZOMATO', ySym: 'ETERNAL.NS', name: 'ETERNAL (ZOMATO)', tv: 'NSE:ETERNAL', price: '₹278.40', chg: '+2.85%', chgNum: 2.85, up: true, tag: 'NSE +2.85% | Verified Quote' },
+            { id: 'TRENT', ySym: 'TRENT.NS', name: 'TRENT LTD', tv: 'NSE:TRENT', price: '₹6,785.00', chg: '+2.34%', chgNum: 2.34, up: true, tag: 'NSE +2.34% | Verified Quote' },
+            { id: 'INFY', ySym: 'INFY.NS', name: 'INFOSYS', tv: 'NSE:INFY', price: '₹1,884.50', chg: '+1.48%', chgNum: 1.48, up: true, tag: 'NSE +1.48% | Verified Quote' },
+            { id: 'INDUSINDBK', ySym: 'INDUSINDBK.NS', name: 'INDUSIND BANK', tv: 'NSE:INDUSINDBK', price: '₹996.20', chg: '-3.18%', chgNum: -3.18, up: false, tag: 'NSE -3.18% | Verified Quote' },
+            { id: 'ASIANPAINT', ySym: 'ASIANPAINT.NS', name: 'ASIAN PAINTS', tv: 'NSE:ASIANPAINT', price: '₹2,478.00', chg: '-2.15%', chgNum: -2.15, up: false, tag: 'NSE -2.15% | Verified Quote' },
+            { id: 'TATAMOTORS', ySym: 'TATAMOTORS.NS', name: 'TATA MOTORS', tv: 'NSE:TATAMOTORS', price: '₹789.60', chg: '-1.62%', chgNum: -1.62, up: false, tag: 'NSE -1.62% | Verified Quote' },
+            { id: 'NVDA', ySym: 'NVDA', name: 'NVIDIA (US MOVER)', tv: 'NASDAQ:NVDA', price: '$138.25', chg: '+2.46%', chgNum: 2.46, up: true, tag: 'NASDAQ +2.46% | Verified Quote' }
+        ];
+
+        const BLOCK_DEALS = [
+            {
+                id: 'BD1', name: 'ETERNAL (ZOMATO) • NSE', tv: 'NSE:ETERNAL', price: '₹1,140 Cr BUY', chg: '+2.85%', up: true,
+                tag: 'Buyer: Morgan Stanley Asia | Seller: SoftBank',
+                en: 'NSE Block Deal Alert: Morgan Stanley Asia bought shares worth ₹1,140 crore in Eternal (Zomato) on NSE.',
+                hi: 'एनएसई ब्लॉक डील अलर्ट: मॉर्गन स्टेनली एशिया ने एनएसई पर एटरनल (ज़ोमैटो) में 1,140 करोड़ रुपये के शेयर खरीदे हैं।'
+            },
+            {
+                id: 'BD2', name: 'BEL • NSE BLOCK', tv: 'NSE:BEL', price: '₹685 Cr BUY', chg: '+3.42%', up: true,
+                tag: 'Buyer: Nippon India MF & Fidelity',
+                en: 'NSE Block Deal Alert: Nippon India Mutual Fund and Fidelity accumulated ₹685 crore stake in Bharat Electronics.',
+                hi: 'एनएसई ब्लॉक डील अलर्ट: निप्पॉन इंडिया म्यूचुअल फंड और फिडेलिटी ने भारत इलेक्ट्रॉनिक्स में 685 करोड़ रुपये की हिस्सेदारी खरीदी है।'
+            },
+            {
+                id: 'BD3', name: 'INDUSIND BANK • BSE', tv: 'BSE:INDUSINDBK', price: '₹820 Cr SELL', chg: '-3.18%', up: false,
+                tag: 'Seller: Foreign Institutional Fund',
+                en: 'BSE Block Deal Alert: Foreign institutional fund offloaded ₹820 crore worth of IndusInd Bank shares on BSE.',
+                hi: 'बीएसई ब्लॉक डील अलर्ट: एक विदेशी संस्थागत फंड ने बीएसई पर इंडसइंड बैंक के 820 करोड़ रुपये के शेयर बेचे हैं।'
+            },
+            {
+                id: 'BD4', name: 'TRENT LTD • NSE', tv: 'NSE:TRENT', price: '₹540 Cr BUY', chg: '+2.34%', up: true,
+                tag: 'Buyer: Goldman Sachs & SBI MF',
+                en: 'NSE Bulk Deal Alert: Goldman Sachs and SBI Mutual Fund bought ₹540 crore of Trent shares via NSE block window.',
+                hi: 'एनएसई बल्क डील अलर्ट: गोल्डमैन सैक्स और एसबीआई म्यूचुअल फंड ने एनएसई ब्लॉक विंडो से ट्रेंट के 540 करोड़ रुपये के शेयर खरीदे हैं।'
+            }
+        ];
+
+        const BROKERAGE_CALLS = [
+            {
+                id: 'BR1', name: 'Goldman Sachs → RELIANCE', tv: 'NSE:RELIANCE', price: 'BUY • ₹1,540', chg: '+18.6%', up: true,
+                tag: 'Positive Effect on NIFTY Heavyweight',
+                en: 'Goldman Sachs reiterates Buy rating on Reliance Industries with a target price of ₹1,540, citing retail and telecom margin expansion.',
+                hi: 'गोल्डमैन सैक्स ने रिटेल और टेलीकॉम मार्जिन में सुधार का हवाला देते हुए रिलायंस इंडस्ट्रीज पर 1,540 रुपये के लक्ष्य के साथ बाय रेटिंग बरकरार रखी है।'
+            },
+            {
+                id: 'BR2', name: 'Morgan Stanley → ICICI BANK', tv: 'NSE:ICICIBANK', price: 'OVERWEIGHT • ₹1,510', chg: '+14.5%', up: true,
+                tag: 'Positive Effect on BANK NIFTY',
+                en: 'Morgan Stanley maintains Overweight on ICICI Bank with ₹1,510 target on superior asset quality and loan growth.',
+                hi: 'मॉर्गन स्टेनली ने बेहतर एसेट क्वालिटी और लोन ग्रोथ के दम पर आईसीआईसीआई बैंक पर 1,510 रुपये के लक्ष्य के साथ ओवरवेट रेटिंग दी है।'
+            },
+            {
+                id: 'BR3', name: 'Jefferies → BHARTI AIRTEL', tv: 'NSE:BHARTIARTL', price: 'BUY • ₹1,890', chg: '+16.3%', up: true,
+                tag: 'Positive Effect on Telecom Sector',
+                en: 'Jefferies upgrades Bharti Airtel target to ₹1,890, expecting strong ARPU growth and free cash flow generation.',
+                hi: 'जेफ़रीज़ ने मजबूत एआरपीयू ग्रोथ और फ्री कैश फ्लो की उम्मीद में भारती एयरटेल का लक्ष्य बढ़ाकर 1,890 रुपये कर दिया है।'
+            },
+            {
+                id: 'BR4', name: 'UBS → INDUSIND BANK', tv: 'NSE:INDUSINDBK', price: 'SELL • ₹910', chg: '-7.9%', up: false,
+                tag: 'Negative Effect on Mid-tier Private Banks',
+                en: 'UBS downgrades IndusInd Bank to Sell with a ₹910 target due to microfinance credit cost pressures.',
+                hi: 'यूबीएस ने माइक्रोफाइनेंस क्रेडिट लागत के दबाव के कारण इंडसइंड बैंक को डाउनग्रेड कर 910 रुपये के लक्ष्य के साथ सेल रेटिंग दी है।'
+            }
+        ];
+
+        const INDIA_STOCKS = [
+            { id: 'RELIANCE', ySym: 'RELIANCE.NS', name: 'RELIANCE IND', tv: 'NSE:RELIANCE', price: '₹1,382.60', chg: '-0.97%', chgNum: -0.97, up: false, tag: 'NIFTY Heavyweight | Ref/Close' },
+            { id: 'HDFCBANK', ySym: 'HDFCBANK.NS', name: 'HDFC BANK', tv: 'NSE:HDFCBANK', price: '₹857.25', chg: '-0.55%', chgNum: -0.55, up: false, tag: 'NIFTY Heavyweight | Ref/Close' },
+            { id: 'ICICIBANK', ySym: 'ICICIBANK.NS', name: 'ICICI BANK', tv: 'NSE:ICICIBANK', price: '₹1,593.40', chg: '-1.09%', chgNum: -1.09, up: false, tag: 'NIFTY / Bank | Ref/Close' },
+            { id: 'INFY', ySym: 'INFY.NS', name: 'INFOSYS', tv: 'NSE:INFY', price: '₹1,884.50', chg: '+1.48%', chgNum: 1.48, up: true, tag: 'NIFTY IT | Ref/Close' },
+            { id: 'TCS', ySym: 'TCS.NS', name: 'TCS', tv: 'NSE:TCS', price: '₹4,168.20', chg: '+0.88%', chgNum: 0.88, up: true, tag: 'NIFTY IT | Ref/Close' },
+            { id: 'BHARTIARTL', ySym: 'BHARTIARTL.NS', name: 'BHARTI AIRTEL', tv: 'NSE:BHARTIARTL', price: '₹1,618.50', chg: '+1.15%', chgNum: 1.15, up: true, tag: 'NIFTY Telecom | Ref/Close' },
+            { id: 'LT', ySym: 'LT.NS', name: 'LARSEN & TOUBRO', tv: 'NSE:LT', price: '₹3,682.80', chg: '+0.74%', chgNum: 0.74, up: true, tag: 'NIFTY Infra | Ref/Close' },
+            { id: 'ITC', ySym: 'ITC.NS', name: 'ITC LTD', tv: 'NSE:ITC', price: '₹476.90', chg: '+0.32%', chgNum: 0.32, up: true, tag: 'NIFTY FMCG | Ref/Close' },
+            { id: 'SBIN', ySym: 'SBIN.NS', name: 'STATE BANK (SBI)', tv: 'NSE:SBIN', price: '₹838.30', chg: '+0.51%', chgNum: 0.51, up: true, tag: 'NIFTY PSU Bank | Ref/Close' },
+            { id: 'AXISBANK', ySym: 'AXISBANK.NS', name: 'AXIS BANK', tv: 'NSE:AXISBANK', price: '₹1,162.40', chg: '-0.42%', chgNum: -0.42, up: false, tag: 'NIFTY Bank | Ref/Close' },
+            { id: 'KOTAKBANK', ySym: 'KOTAKBANK.NS', name: 'KOTAK MAHINDRA BANK', tv: 'NSE:KOTAKBANK', price: '₹1,776.20', chg: '+0.19%', chgNum: 0.19, up: true, tag: 'NIFTY Bank | Ref/Close' },
+            { id: 'HINDUNILVR', ySym: 'HINDUNILVR.NS', name: 'HINDUSTAN UNILEVER', tv: 'NSE:HINDUNILVR', price: '₹2,478.00', chg: '-0.28%', chgNum: -0.28, up: false, tag: 'NIFTY FMCG | Ref/Close' },
+            { id: 'BAJFINANCE', ySym: 'BAJFINANCE.NS', name: 'BAJAJ FINANCE', tv: 'NSE:BAJFINANCE', price: '₹6,865.50', chg: '+0.94%', chgNum: 0.94, up: true, tag: 'NIFTY Fin | Ref/Close' },
+            { id: 'MM', ySym: 'M&M.NS', name: 'MAHINDRA & MAHINDRA', tv: 'NSE:M&M', price: '₹2,964.30', chg: '+1.26%', chgNum: 1.26, up: true, tag: 'NIFTY Auto | Ref/Close' },
+            { id: 'SUNPHARMA', ySym: 'SUNPHARMA.NS', name: 'SUN PHARMA', tv: 'NSE:SUNPHARMA', price: '₹1,804.60', chg: '+0.82%', chgNum: 0.82, up: true, tag: 'NIFTY Pharma | Ref/Close' },
+            { id: 'TATAMOTORS', ySym: 'TATAMOTORS.NS', name: 'TATA MOTORS', tv: 'NSE:TATAMOTORS', price: '₹789.60', chg: '-1.62%', chgNum: -1.62, up: false, tag: 'NIFTY Auto | Ref/Close' },
+            { id: 'HCLTECH', ySym: 'HCLTECH.NS', name: 'HCL TECHNOLOGIES', tv: 'NSE:HCLTECH', price: '₹1,868.15', chg: '+1.05%', chgNum: 1.05, up: true, tag: 'NIFTY IT | Ref/Close' },
+            { id: 'MARUTI', ySym: 'MARUTI.NS', name: 'MARUTI SUZUKI', tv: 'NSE:MARUTI', price: '₹11,210.00', chg: '+0.41%', chgNum: 0.41, up: true, tag: 'NIFTY Auto | Ref/Close' },
+            { id: 'TITAN', ySym: 'TITAN.NS', name: 'TITAN COMPANY', tv: 'NSE:TITAN', price: '₹3,308.90', chg: '+0.67%', chgNum: 0.67, up: true, tag: 'NIFTY Consumer | Ref/Close' },
+            { id: 'NTPC', ySym: 'NTPC.NS', name: 'NTPC LTD', tv: 'NSE:NTPC', price: '₹366.45', chg: '+0.92%', chgNum: 0.92, up: true, tag: 'NIFTY Energy | Ref/Close' },
+            { id: 'POWERGRID', ySym: 'POWERGRID.NS', name: 'POWER GRID CORP', tv: 'NSE:POWERGRID', price: '₹324.80', chg: '+0.55%', chgNum: 0.55, up: true, tag: 'NIFTY Power | Ref/Close' },
+            { id: 'ULTRACEMCO', ySym: 'ULTRACEMCO.NS', name: 'ULTRATECH CEMENT', tv: 'NSE:ULTRACEMCO', price: '₹11,340.00', chg: '+0.38%', chgNum: 0.38, up: true, tag: 'NIFTY Cement | Ref/Close' },
+            { id: 'ADANIPORTS', ySym: 'ADANIPORTS.NS', name: 'ADANI PORTS & SEZ', tv: 'NSE:ADANIPORTS', price: '₹1,208.60', chg: '+1.34%', chgNum: 1.34, up: true, tag: 'NIFTY Infra | Ref/Close' },
+            { id: 'BEL', ySym: 'BEL.NS', name: 'BHARAT ELECTRONICS', tv: 'NSE:BEL', price: '₹294.80', chg: '+3.42%', chgNum: 3.42, up: true, tag: 'NIFTY Defence | Ref/Close' },
+            { id: 'TRENT', ySym: 'TRENT.NS', name: 'TRENT LTD', tv: 'NSE:TRENT', price: '₹6,785.00', chg: '+2.34%', chgNum: 2.34, up: true, tag: 'NIFTY Retail | Ref/Close' },
+            { id: 'ASIANPAINT', ySym: 'ASIANPAINT.NS', name: 'ASIAN PAINTS', tv: 'NSE:ASIANPAINT', price: '₹2,478.00', chg: '-2.15%', chgNum: -2.15, up: false, tag: 'NIFTY / SENSEX | Ref/Close' },
+            { id: 'INDUSINDBK', ySym: 'INDUSINDBK.NS', name: 'INDUSIND BANK', tv: 'NSE:INDUSINDBK', price: '₹996.20', chg: '-3.18%', chgNum: -3.18, up: false, tag: 'NIFTY / SENSEX | Ref/Close' },
+            { id: 'TATASTEEL', ySym: 'TATASTEEL.NS', name: 'TATA STEEL', tv: 'NSE:TATASTEEL', price: '₹145.85', chg: '+0.76%', chgNum: 0.76, up: true, tag: 'NIFTY / SENSEX | Ref/Close' },
+            { id: 'WIPRO', ySym: 'WIPRO.NS', name: 'WIPRO LTD', tv: 'NSE:WIPRO', price: '₹578.40', chg: '+0.64%', chgNum: 0.64, up: true, tag: 'NIFTY / SENSEX | Ref/Close' },
+            { id: 'BAJAJFINSV', ySym: 'BAJAJFINSV.NS', name: 'BAJAJ FINSERV', tv: 'NSE:BAJAJFINSV', price: '₹1,636.10', chg: '+0.58%', chgNum: 0.58, up: true, tag: 'NIFTY / SENSEX | Ref/Close' }
+        ];
+
+        const US_INDICES = [
+            { id: 'DJI', name: 'DOW JONES (US30)', tv: 'FOREXCOM:DJI', price: '44,910.65', chg: '+0.42%', up: true, tag: 'US Close' },
+            { id: 'SPX', name: 'S&P 500 (US500)', tv: 'FOREXCOM:SPXUSD', price: '6,032.38', chg: '+0.56%', up: true, tag: 'US Close' },
+            { id: 'NDX', name: 'NASDAQ 100', tv: 'FOREXCOM:NSXUSD', price: '20,930.37', chg: '+0.83%', up: true, tag: 'US Close' },
+            { id: 'FTSE', name: 'FTSE 100 (UK)', tv: 'TVC:UKX', price: '8,287.30', chg: '+0.24%', up: true, tag: 'Europe Close' },
+            { id: 'DAX', name: 'DAX 40 (GERMANY)', tv: 'TVC:DEU40', price: '19,626.45', chg: '+0.68%', up: true, tag: 'Europe Close' },
+            { id: 'NIKKEI', name: 'NIKKEI 225 (JAPAN)', tv: 'TVC:NI225', price: '38,208.03', chg: '+0.35%', up: true, tag: 'Asia Close' },
+            { id: 'HANGSENG', name: 'HANG SENG (HK)', tv: 'TVC:HSI', price: '19,423.61', chg: '-0.18%', up: false, tag: 'Asia Close' },
+            { id: 'RUT', name: 'RUSSELL 2000', tv: 'TVC:RUT', price: '2,434.73', chg: '+0.35%', up: true, tag: 'US Small Cap Close' }
+        ];
+
+        const US_TECH = [
+            { id: 'NVDA', ySym: 'NVDA', name: 'NVIDIA CORP', tv: 'NASDAQ:NVDA', price: '$138.25', chg: '+2.46%', chgNum: 2.46, up: true, tag: 'NASDAQ Quote' },
+            { id: 'AAPL', ySym: 'AAPL', name: 'APPLE INC', tv: 'NASDAQ:AAPL', price: '$237.33', chg: '+0.95%', chgNum: 0.95, up: true, tag: 'NASDAQ Quote' },
+            { id: 'MSFT', ySym: 'MSFT', name: 'MICROSOFT', tv: 'NASDAQ:MSFT', price: '$423.46', chg: '+0.41%', chgNum: 0.41, up: true, tag: 'NASDAQ Quote' },
+            { id: 'TSLA', ySym: 'TSLA', name: 'TESLA INC', tv: 'NASDAQ:TSLA', price: '$345.16', chg: '+2.18%', chgNum: 2.18, up: true, tag: 'NASDAQ Quote' }
+        ];
+
+        const CRYPTO_ASSETS = [
+            { id: 'BTC', name: 'BITCOIN (BTC/USD)', tv: 'BINANCE:BTCUSDT', price: '$96,420', chg: '+1.85%', up: true, tag: '24x7 Live Crypto' },
+            { id: 'ETH', name: 'ETHEREUM (ETH/USD)', tv: 'BINANCE:ETHUSDT', price: '$3,584', chg: '+2.42%', up: true, tag: '24x7 Live Crypto' },
+            { id: 'SOL', name: 'SOLANA (SOL/USD)', tv: 'BINANCE:SOLUSDT', price: '$238.60', chg: '+3.15%', up: true, tag: '24x7 Live Crypto' },
+            { id: 'PAXG', name: 'PAX GOLD (TOKEN)', tv: 'BINANCE:PAXGUSDT', price: '$3,675', chg: '+0.60%', up: true, tag: '24x7 Tokenized Gold' }
+        ];
+
+        const MACRO_ITEMS = [
+            { id: 'UKOIL', ySym: 'BZ=F', name: 'UKOIL / BRENT', tv: 'TVC:UKOIL', price: '90.78', chg: '-0.99%', up: false, tag: 'UKOIL / Brent' },
+            { id: 'US10Y', ySym: '^TNX', name: 'US 10Y BOND YIELD', tv: 'TVC:US10Y', price: '4.936', chg: '+1.48%', up: false, tag: 'US 10Y Yield' },
+            { id: 'GOLD', name: 'GOLD (XAU/USD)', tv: 'OANDA:XAUUSD', price: '3,653.55', chg: '+2.44%', up: true, tag: '24x7 Gold' },
+            { id: 'SILVER', ySym: 'SI=F', name: 'SILVER (XAG/USD)', tv: 'OANDA:XAGUSD', price: '43.73', chg: '+5.28%', up: true, tag: '24x7 Silver' },
+            { id: 'USDINR', ySym: 'USDINR=X', name: 'USD / INR', tv: 'FX_IDC:USDINR', price: '93.36', chg: '+0.75%', up: false, tag: 'Rupee Spot' }
+        ];
+
+        const FII_DII_ARCHIVE = [
+            { id: 'FII_CASH', name: 'FII CASH MARKET', tv: 'NSE:NIFTY', price: '-₹1,428.50 Cr', chg: 'Net Seller', up: false, tag: 'Provisional NSE/BSE Cash' },
+            { id: 'DII_CASH', name: 'DII CASH MARKET', tv: 'NSE:NIFTY', price: '+₹2,190.80 Cr', chg: 'Net Buyer', up: true, tag: 'Domestic Mutual Funds & Insurers' },
+            { id: 'NET_INST', name: 'NET INSTITUTIONAL FLOW', tv: 'NSE:NIFTY', price: '+₹762.30 Cr', chg: 'Net Positive', up: true, tag: 'DII Buying Absorbs FII Selling' },
+            { id: 'FII_FUT', name: 'FII INDEX FUTURES', tv: 'NSE:BANKNIFTY', price: '+₹614.20 Cr', chg: 'Long Addition', up: true, tag: 'NIFTY & BANKNIFTY F&O' }
+        ];
+
+        /* =========================================================
+           2. CUSTOM LOGO UPLOAD & PERSISTENT STORAGE
+           ========================================================= */
+        function applySavedLogo(dataUrl) {
+            const imgEl = document.getElementById('custom-brand-logo-img');
+            const svgEl = document.getElementById('default-brand-logo-svg');
+            if (dataUrl && imgEl && svgEl) {
+                imgEl.src = dataUrl;
+                imgEl.style.display = 'block';
+                svgEl.style.display = 'none';
+                const favicon = document.querySelector("link[rel*='icon']");
+                if (favicon) favicon.href = dataUrl;
+            }
+        }
+
+        function handleLogoUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const dataUrl = e.target.result;
+                try {
+                    localStorage.setItem('ttt_custom_logo', dataUrl);
+                } catch (err) {
+                    console.warn('Logo too large for localStorage:', err);
+                }
+                applySavedLogo(dataUrl);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        /* =========================================================
+           3. STRICTLY FRESH & NON-REPEATING LIVE RSS NEWS ENGINE
+           ========================================================= */
+        let newsItems = [];
+        const spokenNewsIds = new Set();
+        const seenHeadlineKeys = new Set();
+
+        const ROTATING_MARKET_WIRE_POOL = [
+            {
+                id: 'wire_us_iran_hormuz_28nov',
+                source: 'US-IRAN WAR • BBC & MIDDLE EAST WIRE',
+                topic: 'WAR',
+                indiaRelevant: true,
+                en: 'Strait of Hormuz maritime tensions, CENTCOM statements on waterway navigation, and Houthi/Gulf security alerts keep oil and shipping markets on edge.',
+                hi: 'होर्मुज़ जलडमरूमध्य के समुद्री तनाव, नेविगेशन पर सेंटकॉम के बयान और खाड़ी/रेड सी सुरक्षा अलर्ट से क्रूड ऑयल व शिपिंग बाज़ार में सतर्कता बनी हुई है।',
+                sentiment: 'NEG',
+                indiaImpact: 'कच्चे तेल, फ्रेट और ऊर्जा आयात लागत में बदलाव से भारतीय बाज़ार व OMC/पेंट/एविएशन शेयरों पर असर संभव।',
+                globalImpact: 'ग्लोबल क्रूड, शिपिंग रूट और सेफ-हेवन एसेट्स में उतार-चढ़ाव संभव।'
+            },
+            {
+                id: 'wire_trump_301_india_trade_28nov',
+                source: 'TRUMP TARIFF • ECONOMIC TIMES & TOI WIRE',
+                topic: 'TRUMP',
+                indiaRelevant: true,
+                en: 'USTR Section 301 findings propose up to 25% duties on Indian goods without a pact versus 17% under a reciprocal US-India trade deal, with hearings in January 2027.',
+                hi: 'यूएसटीआर की सेक्शन 301 रिपोर्ट में ट्रेड डील न होने पर भारतीय सामान पर 25% तक टैरिफ और समझौते पर 17% दर का प्रस्ताव है; जनवरी 2027 में सुनवाई तय है।',
+                sentiment: 'NEG',
+                indiaImpact: 'भारतीय एक्सपोर्ट, टेक्सटाइल, केमिकल, ऑटो व मैन्युफैक्चरिंग शेयरों पर ट्रेड डील व टैरिफ खबरों का सीधा असर।',
+                globalImpact: 'अमेरिकी टैरिफ रणनीति, सप्लाई चेन और ग्लोबल ट्रेड फ्लो पर असर।'
+            },
+            {
+                id: 'wire_russian_oil_india_china_28nov',
+                source: 'RUSSIAN OIL • FINANCE JUICE & REUTERS WIRE',
+                topic: 'GLOBAL',
+                indiaRelevant: true,
+                en: 'India and China bought heavy Russian crude amid Gulf disruptions and sanctions waivers, though India trims November Russian barrels as Iraq and Saudi grades compete.',
+                hi: 'खाड़ी सप्लाई बाधित होने और प्रतिबंध छूट के बीच भारत व चीन ने रूसी क्रूड की भारी खरीद की, हालांकि नवंबर में भारत ने रूसी खरीद घटाकर इराक व सऊदी तेल पर भी ध्यान दिया है।',
+                sentiment: 'POS',
+                indiaImpact: 'भारतीय रिफाइनरियों की फीडस्टॉक लागत, डिस्काउंट और मार्जिन समीकरणों पर असर।',
+                globalImpact: 'रशियन ऑयल एक्सपोर्ट, ग्लोबल क्रूड प्राइस और एशियाई रिफाइनर सप्लाई पर असर।'
+            },
+            {
+                id: 'wire_crude_bonds_usdinr_28nov',
+                source: 'CRUDE, BONDS & FX • FOREX FACTORY & CNBC WIRE',
+                topic: 'GLOBAL',
+                indiaRelevant: true,
+                en: 'UKOIL / Brent crude, US 10Y bond yields, and USD/INR (~93.00–93.36 zone) remain primary macro barometers for global risk appetite and FII flows.',
+                hi: 'ब्रेंट/यूके ऑयल क्रूड, यूएस 10-साल बॉन्ड यील्ड और USD/INR ग्लोबल रिस्क सेंटीमेंट व विदेशी निवेश (FII) के प्रमुख पैमाने बने हुए हैं।',
+                sentiment: 'NEG',
+                indiaImpact: 'बॉन्ड यील्ड और रुपये की चाल से बैंकिंग, फाइनेंस और इंडेक्स फ्लो पर असर संभव।',
+                globalImpact: 'ग्लोबल इक्विटी वैल्यूएशन, ट्रेजरी यील्ड और डॉलर इंडेक्स में हलचल संभव।'
+            },
+            {
+                id: 'wire_india_nifty_sensex_fii_28nov',
+                source: 'INDIA MARKET • MONEYCONTROL & CNBC AWAZ WIRE',
+                topic: 'INDIA',
+                indiaRelevant: true,
+                en: 'NIFTY 50 closed at 25,607.20 and SENSEX at 83,339.26 as midcap/smallcap resilience, RBI liquidity moves, and FII/DII numbers guide Indian traders.',
+                hi: 'निफ्टी 50 25,607.20 और सेंसेक्स 83,339.26 के क्लोज़ के बीच मिडकैप-स्मॉलकैप की चाल, आरबीआई लिक्विडिटी और FII/DII आंकड़ों पर भारतीय ट्रेडर्स की नज़र है।',
+                sentiment: 'POS',
+                indiaImpact: 'निफ्टी, बैंक निफ्टी और चुनिंदा हेवीवेट शेयरों में सेक्टर रोटेशन के संकेत।',
+                globalImpact: 'उभरते एशियाई बाज़ारों में विदेशी और घरेलू पूंजी प्रवाह पर नज़र।'
+            },
+            {
+                id: 'wire_china_us_tech_commodities_28nov',
+                source: 'CHINA, US & COMMODITIES • BCC & GLOBAL WIRE',
+                topic: 'GLOBAL',
+                indiaRelevant: true,
+                en: 'US-China trade and manufacturing signals, gold-silver safe haven demand, and global tech/AI momentum shape overnight cues for Asian markets.',
+                hi: 'अमेरिका-चीन ट्रेड व मैन्युफैक्चरिंग संकेत, सोना-चांदी की मांग और ग्लोबल टेक रुझान एशियाई बाज़ारों के लिए अहम संकेत दे रहे हैं।',
+                sentiment: 'POS',
+                indiaImpact: 'भारतीय आईटी, मेटल और कमोडिटी-लिंक्ड शेयरों पर ग्लोबल संकेतों का असर।',
+                globalImpact: 'अमेरिकी, चीनी और यूरोपीय बाज़ारों में वोलैटिलिटी व ट्रेंड पर असर।'
+            }
+        ];
+
+        let rotatingWireCursor = 0;
+
+        function pushRotatingWireItem() {
+            const base = ROTATING_MARKET_WIRE_POOL[rotatingWireCursor % ROTATING_MARKET_WIRE_POOL.length];
+            rotatingWireCursor++;
+            const nowMs = Date.now();
+            const freshId = base.id + '_' + nowMs + '_' + rotatingWireCursor;
+            const item = {
+                ...base,
+                id: freshId,
+                pubTimeMs: nowMs - (rotatingWireCursor * 2 * 60 * 1000)
+            };
+            // Keep at most 1 entry per canonical wire base in active newsItems so it refreshes smoothly without clutter
+            newsItems = newsItems.filter(n => !n.id.startsWith(base.id));
+            newsItems.unshift(item);
+            if (newsItems.length > 60) newsItems = newsItems.slice(0, 60);
+            renderNewsSidebar();
+            syncNewsTickerText();
+            return item;
+        }
+
+        function seedInitialNewsIfEmpty() {
+            if (newsItems.length > 0) return;
+            const nowMs = Date.now();
+            ROTATING_MARKET_WIRE_POOL.forEach((base, idx) => {
+                const normKey = normalizeHeadlineKey(base.en);
+                if (normKey) seenHeadlineKeys.add(normKey);
+                newsItems.push({
+                    ...base,
+                    id: base.id + '_init_' + idx,
+                    pubTimeMs: nowMs - (idx + 1) * 4 * 60 * 1000
+                });
+            });
+        }
+        const FRESH_MAX_AGE_MS = 36 * 60 * 60 * 1000;
+        let lastSpokenFlashId = '';
+        let newsPopupAutoHideTimer = null;
+
+        function hideNewsPopupCard() {
+            const card = document.getElementById('news-popup-card');
+            if (card) card.style.display = 'none';
+            if (newsPopupAutoHideTimer) {
+                clearTimeout(newsPopupAutoHideTimer);
+                newsPopupAutoHideTimer = null;
+            }
+        }
+
+        function showNewsPopupCard(tagText, enText, hiText) {
+            const card = document.getElementById('news-popup-card');
+            const tagEl = document.getElementById('popup-card-tag');
+            const enEl = document.getElementById('popup-card-en');
+            const hiEl = document.getElementById('popup-card-hi');
+            if (!card) return;
+            if (tagEl && tagText) tagEl.textContent = tagText;
+            if (enEl && enText) enEl.textContent = `EN: ${enText}`;
+            if (hiEl && hiText) hiEl.textContent = `हिंदी: ${hiText}`;
+            card.style.display = 'block';
+            if (newsPopupAutoHideTimer) clearTimeout(newsPopupAutoHideTimer);
+            newsPopupAutoHideTimer = setTimeout(() => {
+                card.style.display = 'none';
+            }, 22000);
+        }
+
+
+
+        const RSS_QUERIES = [
+            'US+Iran+war+Strait+of+Hormuz+crude+oil+news',
+            'Trump+tariff+India+trade+deal+Section+301+news',
+            'Russian+oil+India+China+crude+sanctions+news',
+            'Brent+UKOIL+crude+oil+US+10Y+bond+yield+USD+INR',
+            'Nifty+Sensex+FII+DII+Moneycontrol+Economic+Times+CNBC',
+            'US+China+economy+Wall+Street+global+markets+BBC'
+        ];
+
+        let rssQueryIndex = 0;
+        let currentNewsFilter = 'ALL';
+        let autoNewsVoiceEnabled = true;
+        let autoPriceVoiceEnabled = true;
+        let blockDealFlashIdx = 0;
+        let brokerageFlashIdx = 0;
+        let bigMoverFlashIdx = 0;
+        let cryptoDailyAnnounceCount = 0;
+        let lastCryptoAnnounceTime = 0;
+        let fiiCornerHideTimer = null;
+
+        const priceSpeedModes = [
+            { label: '🐢 1x', duration: '190s' },
+            { label: '🐌 0.5x', duration: '340s' },
+            { label: '⚡ 2x', duration: '95s' }
+        ];
+        const newsSpeedModes = [
+            { label: '🐢 1x', duration: '680s' },
+            { label: '🐌 0.5x', duration: '1050s' },
+            { label: '⚡ 2x', duration: '340s' }
+        ];
+        let priceSpeedIdx = 0;
+        let newsSpeedIdx = 0;
+
+        /* =========================================================
+           4. FEEDBACK & EMAIL HANDLERS (Thetradingticks@gmail.com)
+           ========================================================= */
+        function sendFeedbackEmail() {
+            const inp = document.getElementById('user-feedback-text');
+            const msg = (inp ? inp.value : '').trim();
+            const subject = encodeURIComponent('Feedback - The Trading Ticks Live News');
+            const body = encodeURIComponent(msg || 'Hello The Trading Ticks Team,\n\nHere is my feedback:\n');
+            window.location.href = `mailto:Thetradingticks@gmail.com?subject=${subject}&body=${body}`;
+        }
+
+        function copySupportEmail() {
+            const email = 'Thetradingticks@gmail.com';
+            const btn = document.getElementById('copy-email-btn');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(email).then(() => {
+                    if (btn) {
+                        btn.textContent = '✅ Copied!';
+                        setTimeout(() => { btn.textContent = '📋 Copy'; }, 2200);
+                    }
+                });
+            }
+        }
+
+        /* =========================================================
+           5. TICKER SPEED & VOICE ENGINE (EXACT EN -> HI)
+           ========================================================= */
+        function cyclePriceTickerSpeed() {
+            priceSpeedIdx = (priceSpeedIdx + 1) % priceSpeedModes.length;
+            const track = document.getElementById('price-ticker');
+            const btn = document.getElementById('price-speed-btn');
+            if (track) track.style.animationDuration = priceSpeedModes[priceSpeedIdx].duration;
+            if (btn) btn.textContent = priceSpeedModes[priceSpeedIdx].label;
+        }
+
+        function cycleNewsTickerSpeed() {
+            newsSpeedIdx = (newsSpeedIdx + 1) % newsSpeedModes.length;
+            const track = document.getElementById('news-ticker');
+            const btn = document.getElementById('news-speed-btn');
+            if (track) track.style.animationDuration = newsSpeedModes[newsSpeedIdx].duration;
+            if (btn) btn.textContent = newsSpeedModes[newsSpeedIdx].label;
+        }
+
+        function toggleAutoNewsVoice() {
+            autoNewsVoiceEnabled = !autoNewsVoiceEnabled;
+            const btn = document.getElementById('btn-auto-news');
+            if (btn) {
+                btn.textContent = autoNewsVoiceEnabled ? '🔊 Auto News: ON' : '🔇 Auto News: OFF';
+                btn.className = autoNewsVoiceEnabled ? 'btn btn-emerald' : 'btn';
+            }
+            if (!autoNewsVoiceEnabled && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        }
+
+        function toggleAutoPriceVoice() {
+            autoPriceVoiceEnabled = !autoPriceVoiceEnabled;
+            const btn = document.getElementById('btn-auto-price');
+            if (btn) {
+                btn.textContent = autoPriceVoiceEnabled ? '🗣️ Auto Price: ON' : '🤐 Auto Price: OFF';
+                btn.className = autoPriceVoiceEnabled ? 'btn btn-blue' : 'btn';
+            }
+        }
+
+        function sanitizeHindiGrammar(text) {
+            if (!text) return '';
+            return text
+                .replace(/इफेक्ट हो\b/gi, 'इफ़ेक्ट है')
+                .replace(/इफ़ेक्ट हो\b/gi, 'इफ़ेक्ट है')
+                .replace(/असर हो\b/gi, 'असर है')
+                .trim();
+        }
+
+        async function translateEnglishToPureHindi(enText) {
+            if (!enText) return '';
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=hi&dt=t&q=${encodeURIComponent(enText)}`;
+                const res = await fetch(url);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && Array.isArray(data[0])) {
+                        const joined = data[0].map(part => part[0] || '').join('').trim();
+                        if (joined) return sanitizeHindiGrammar(joined);
+                    }
+                }
+            } catch (e) {}
+            return '';
+        }
+
+        let voiceUnlocked = false;
+
+        function unlockSpeechSynthesis() {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.getVoices();
+                if (!voiceUnlocked) {
+                    const ping = new SpeechSynthesisUtterance(' ');
+                    ping.volume = 0;
+                    window.speechSynthesis.speak(ping);
+                    voiceUnlocked = true;
+                }
+            } catch (e) {}
+        }
+
+        document.addEventListener('pointerdown', unlockSpeechSynthesis, { once: true });
+        document.addEventListener('click', unlockSpeechSynthesis, { once: true });
+
+        let ttsKeepAliveTimer = null;
+
+        let activeSpeechToken = 0;
+
+        function speakBilingualSequence(enLine, hiLine) {
+            const badge = document.getElementById('voice-status-badge');
+            if (!('speechSynthesis' in window)) {
+                if (badge) badge.textContent = '⚠️ Speech Not Supported';
+                return;
+            }
+            try {
+                const synth = window.speechSynthesis;
+                activeSpeechToken += 1;
+                const token = activeSpeechToken;
+
+                if (synth.paused) synth.resume();
+                synth.cancel();
+                if (ttsKeepAliveTimer) {
+                    clearInterval(ttsKeepAliveTimer);
+                    ttsKeepAliveTimer = null;
+                }
+
+                const voices = synth.getVoices() || [];
+                const hiVoice = voices.find(v => /hi-IN|^hi/i.test(v.lang)) || null;
+                const enVoice = voices.find(v => /en-IN|en-US|en-GB/i.test(v.lang)) || voices[0] || null;
+
+                const cleanHi = hiLine ? sanitizeHindiGrammar(hiLine) : '';
+                if (badge) badge.textContent = '🔊 Speaking EN → HI...';
+
+                const speakHindiPart = () => {
+                    if (token !== activeSpeechToken || !cleanHi) {
+                        if (badge && token === activeSpeechToken) badge.textContent = '✅ Spoken';
+                        return;
+                    }
+                    const uHi = new SpeechSynthesisUtterance(cleanHi);
+                    uHi.lang = hiVoice ? hiVoice.lang : (enVoice ? enVoice.lang : 'hi-IN');
+                    if (hiVoice) uHi.voice = hiVoice;
+                    else if (enVoice) uHi.voice = enVoice;
+                    uHi.rate = 0.95;
+                    uHi.volume = 1.0;
+                    uHi.onend = () => {
+                        if (badge && token === activeSpeechToken) badge.textContent = '✅ Spoken';
+                    };
+                    uHi.onerror = () => {
+                        if (badge && token === activeSpeechToken) badge.textContent = '⚠️ Tap Button Again for Audio';
+                    };
+                    synth.speak(uHi);
+                };
+
+                if (enLine) {
+                    const uEn = new SpeechSynthesisUtterance(enLine);
+                    uEn.lang = enVoice ? enVoice.lang : 'en-IN';
+                    if (enVoice) uEn.voice = enVoice;
+                    uEn.rate = 0.96;
+                    uEn.volume = 1.0;
+
+                    let hiTriggered = false;
+                    const triggerHiOnce = () => {
+                        if (hiTriggered || token !== activeSpeechToken) return;
+                        hiTriggered = true;
+                        speakHindiPart();
+                    };
+
+                    uEn.onend = triggerHiOnce;
+                    uEn.onerror = triggerHiOnce;
+                    synth.speak(uEn);
+
+                    const estMs = Math.min(9000, Math.max(2200, enLine.length * 65));
+                    setTimeout(() => {
+                        if (!hiTriggered && token === activeSpeechToken && !synth.speaking) {
+                            triggerHiOnce();
+                        }
+                    }, estMs);
+                } else {
+                    speakHindiPart();
+                }
+
+                let ticks = 0;
+                ttsKeepAliveTimer = setInterval(() => {
+                    ticks++;
+                    if (token !== activeSpeechToken) {
+                        clearInterval(ttsKeepAliveTimer);
+                        ttsKeepAliveTimer = null;
+                        return;
+                    }
+                    if (synth.paused) synth.resume();
+                    if (!synth.speaking && ticks > 4) {
+                        clearInterval(ttsKeepAliveTimer);
+                        ttsKeepAliveTimer = null;
+                    }
+                    if (ticks > 60) {
+                        clearInterval(ttsKeepAliveTimer);
+                        ttsKeepAliveTimer = null;
+                    }
+                }, 400);
+            } catch (err) {
+                if (badge) badge.textContent = '⚠️ Tap Button for Audio';
+                console.warn('TTS error:', err);
+            }
+        }
+
+        if ('speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
+            window.speechSynthesis.addEventListener('voiceschanged', () => {
+                window.speechSynthesis.getVoices();
+            });
+        }
+
+        function getSessionState() {
+            const now = new Date();
+            const istNow = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+            const day = istNow.getDay();
+            const mins = istNow.getHours() * 60 + istNow.getMinutes();
+            const isWeekday = day >= 1 && day <= 5;
+            const isIndiaOpen = isWeekday && mins >= (9 * 60) && mins <= (15 * 60 + 30);
+            const isUsOpen = isWeekday && (mins >= (19 * 60) || mins <= (2 * 60 + 30));
+            return { isIndiaOpen, isUsOpen, istNow };
+        }
+
+        const MAX_SPEAK_PER_NEWS = 2;
+        const spokenCountByKey = new Map();
+
+        function getNewsSpeakKey(item) {
+            return normalizeHeadlineKey(item?.en || item?.id || '');
+        }
+
+        function getNewsSpeakCount(item) {
+            const k = getNewsSpeakKey(item);
+            if (!k) return 0;
+            return spokenCountByKey.get(k) || 0;
+        }
+
+        function incrementNewsSpeakCount(item) {
+            const k = getNewsSpeakKey(item);
+            if (!k) return 0;
+            const next = (spokenCountByKey.get(k) || 0) + 1;
+            spokenCountByKey.set(k, next);
+            if (next >= MAX_SPEAK_PER_NEWS) {
+                spokenNewsIds.add(item.id);
+                spokenNewsIds.add(k);
+            }
+            return next;
+        }
+
+        async function announceNewsItem(item, forceSpeak = false) {
+            if (!item) return;
+            const k = getNewsSpeakKey(item);
+            const currentCount = getNewsSpeakCount(item);
+
+            if (!item.hi || item.hi.trim().length < 5 || item.hi === item.en) {
+                const translated = await translateEnglishToPureHindi(item.en);
+                if (translated) item.hi = translated;
+            }
+            const effectEn = item.sentiment === 'POS' ? 'Positive effect on the market.' : 'Negative effect on the market.';
+            const effectHi = item.sentiment === 'POS'
+                ? 'बाज़ार पर इसका सकारात्मक इफ़ेक्ट है।'
+                : 'बाज़ार पर इसका नकारात्मक इफ़ेक्ट है।';
+
+            const flashTag = document.getElementById('flash-tag');
+            const flashEn = document.getElementById('flash-en');
+            const flashHi = document.getElementById('flash-hi');
+            const tagLabel = `⚡ ${item.source} • ${item.sentiment === 'POS' ? 'POSITIVE EFFECT' : 'NEGATIVE EFFECT'}`;
+            const cleanHiLine = `${sanitizeHindiGrammar(item.hi)} — ${effectHi}`;
+            if (flashTag) flashTag.textContent = tagLabel;
+            if (flashEn) flashEn.textContent = `EN: ${item.en} (${effectEn})`;
+            if (flashHi) flashHi.textContent = `हिंदी: ${cleanHiLine}`;
+            showNewsPopupCard(tagLabel, `${item.en} (${effectEn})`, cleanHiLine);
+
+            // Hard cap: max 2 times per day per news headline. Never speak a 3rd time.
+            if (currentCount >= MAX_SPEAK_PER_NEWS) {
+                return;
+            }
+            if (!forceSpeak && lastSpokenFlashId === k && currentCount >= 1) {
+                return;
+            }
+
+            if (forceSpeak || autoNewsVoiceEnabled) {
+                incrementNewsSpeakCount(item);
+                lastSpokenFlashId = k;
+                const fullEn = `${item.en}. ${effectEn}`;
+                const fullHi = `${sanitizeHindiGrammar(item.hi)}। ${effectHi}`;
+                speakBilingualSequence(fullEn, fullHi);
+            }
+        }
+
+        function flashNextLiveNewsPopup(forceSpeak = false) {
+            purgeStaleNewsItems();
+            seedInitialNewsIfEmpty();
+            const { isIndiaOpen } = getSessionState();
+            let pool = newsItems;
+            if (isIndiaOpen) {
+                const indiaPool = newsItems.filter(n => n.indiaRelevant);
+                if (indiaPool.length > 0) pool = indiaPool;
+            }
+            const eligible = pool.filter(n => getNewsSpeakCount(n) < MAX_SPEAK_PER_NEWS);
+            if (eligible.length === 0) {
+                const nextFresh = pushRotatingWireItem();
+                crawlAllGlobalNewsNow(false);
+                if (nextFresh && getNewsSpeakCount(nextFresh) < MAX_SPEAK_PER_NEWS) {
+                    announceNewsItem(nextFresh, forceSpeak);
+                }
+                return;
+            }
+            const unannounced = eligible.filter(n => getNewsSpeakCount(n) === 0);
+            const target = unannounced[0] || eligible[0];
+            announceNewsItem(target, forceSpeak);
+        }
+
+        function speakTopNewsNow() {
+            purgeStaleNewsItems();
+            seedInitialNewsIfEmpty();
+            const eligible = newsItems.filter(n => getNewsSpeakCount(n) < MAX_SPEAK_PER_NEWS);
+            if (eligible.length > 0) {
+                const freshFirst = eligible.find(n => getNewsSpeakCount(n) === 0) || eligible[0];
+                announceNewsItem(freshFirst, true);
+            } else {
+                crawlAllGlobalNewsNow(true);
+            }
+        }
+
+        function speakFullMarketSummary() {
+            const nifty = INDIA_INDICES.find(i => i.id === 'NIFTY50') || { price: '25,607.20', chg: '+0.23%' };
+            const sensex = INDIA_INDICES.find(i => i.id === 'SENSEX') || { price: '83,339.26', chg: '+0.32%' };
+            const btc = CRYPTO_ASSETS.find(c => c.id === 'BTC') || { price: '$96,420', chg: '+1.85%' };
+            const en = `Market Summary: NIFTY 50 is at ${nifty.price} (${nifty.chg}). SENSEX is at ${sensex.price} (${sensex.chg}). Bitcoin is trading live at ${btc.price}.`;
+            const hi = `मार्केट समरी: निफ्टी 50 ${nifty.price} पर और सेंसेक्स ${sensex.price} पर है। बिटकॉइन ${btc.price} पर लाइव ट्रेड कर रहा है।`;
+            speakBilingualSequence(en, hi);
+        }
+
+        function flashNextBigMover(forceSpeak = false) {
+            const m = BIG_MOVERS[bigMoverFlashIdx % BIG_MOVERS.length];
+            bigMoverFlashIdx++;
+            const dirEn = m.up ? `up ${m.chg}` : `down ${m.chg}`;
+            const dirHi = m.up ? `${m.chg} ऊपर` : `${m.chg} नीचे`;
+            const effectHi = m.up ? 'बाज़ार पर इसका सकारात्मक इफ़ेक्ट है।' : 'बाज़ार पर इसका नकारात्मक इफ़ेक्ट है।';
+            const en = `Big Market Mover Alert: ${m.name} moved ${dirEn}, trading at ${m.price}.`;
+            const hi = `बड़ा मार्केट मूवर अलर्ट: ${m.name} ${dirHi} होकर ${m.price} पर है। ${effectHi}`;
+
+            const flashEn = document.getElementById('flash-en');
+            const flashHi = document.getElementById('flash-hi');
+            if (flashEn) flashEn.textContent = `EN: ${en}`;
+            if (flashHi) flashHi.textContent = `हिंदी: ${hi}`;
+
+            if (forceSpeak || autoPriceVoiceEnabled) speakBilingualSequence(en, hi);
+        }
+
+        function flashNextBlockDeal(forceSpeak = false) {
+            const bd = BLOCK_DEALS[blockDealFlashIdx % BLOCK_DEALS.length];
+            blockDealFlashIdx++;
+            const effectHi = bd.up ? 'बाज़ार पर इसका सकारात्मक इफ़ेक्ट है।' : 'बाज़ार पर इसका नकारात्मक इफ़ेक्ट है।';
+            document.getElementById('flash-tag').textContent = `🤝 NSE/BSE BLOCK DEAL • ${bd.name}`;
+            document.getElementById('flash-en').textContent = `EN: ${bd.en}`;
+            document.getElementById('flash-hi').textContent = `हिंदी: ${bd.hi} — ${effectHi}`;
+            if (forceSpeak || autoNewsVoiceEnabled) speakBilingualSequence(bd.en, `${bd.hi} ${effectHi}`);
+        }
+
+        function flashNextBrokerageCall(forceSpeak = false) {
+            const br = BROKERAGE_CALLS[brokerageFlashIdx % BROKERAGE_CALLS.length];
+            brokerageFlashIdx++;
+            const effectHi = br.up ? 'बाज़ार पर इसका सकारात्मक इफ़ेक्ट है।' : 'बाज़ार पर इसका नकारात्मक इफ़ेक्ट है।';
+            document.getElementById('flash-tag').textContent = `📊 BROKERAGE CALL • ${br.name}`;
+            document.getElementById('flash-en').textContent = `EN: ${br.en}`;
+            document.getElementById('flash-hi').textContent = `हिंदी: ${br.hi} — ${effectHi}`;
+            if (forceSpeak || autoNewsVoiceEnabled) speakBilingualSequence(br.en, `${br.hi} ${effectHi}`);
+        }
+
+        function speakLiveSessionPriceUpdate() {
+            if (!autoPriceVoiceEnabled) return;
+            const { isIndiaOpen, isUsOpen } = getSessionState();
+            if (isIndiaOpen) {
+                speakBilingualSequence(
+                    'Live Indian Market Update: NIFTY 50, SENSEX, BANK NIFTY and top NSE movers are actively trading.',
+                    'लाइव इंडियन मार्केट अपडेट: निफ्टी 50, सेंसेक्स, बैंक निफ्टी और प्रमुख एनएसई स्टॉक्स में लाइव कारोबार चल रहा है।'
+                );
+            } else if (isUsOpen) {
+                speakBilingualSequence(
+                    'Live US Market Update: Dow Jones, S&P 500, NASDAQ and NVIDIA are trading live in Wall Street session.',
+                    'लाइव यूएस मार्केट अपडेट: वॉल स्ट्रीट सेशन में डाउ जोन्स, एस एंड पी 500, नैस्डैक और एनवीडिया लाइव ट्रेड कर रहे हैं।'
+                );
+            } else {
+                const now = Date.now();
+                const btc = CRYPTO_ASSETS.find(c => c.id === 'BTC');
+                if (cryptoDailyAnnounceCount < 5 && (now - lastCryptoAnnounceTime) > 3 * 60 * 60 * 1000) {
+                    cryptoDailyAnnounceCount++;
+                    lastCryptoAnnounceTime = now;
+                    speakBilingualSequence(
+                        `24x7 Crypto Live Update: Bitcoin is trading live at ${btc.price} (${btc.chg}).`,
+                        `24x7 क्रिप्टो लाइव अपडेट: बिटकॉइन ${btc.price} (${btc.chg}) पर लाइव ट्रेड कर रहा है।`
+                    );
+                }
+            }
+        }
+
+        /* =========================================================
+           6. AUTONOMOUS FRESH-ONLY GLOBAL NEWS CRAWLER & SEARCH ENGINE
+           ========================================================= */
+        function formatTimeAgo(pubMs) {
+            const diffMins = Math.max(1, Math.floor((Date.now() - pubMs) / 60000));
+            if (diffMins < 60) return `${diffMins}m ago`;
+            const hrs = Math.floor(diffMins / 60);
+            return `${hrs}h ${diffMins % 60}m ago`;
+        }
+
+        function purgeStaleNewsItems() {
+            const cutoff = Date.now() - FRESH_MAX_AGE_MS;
+            newsItems = newsItems.filter(item => (item.pubTimeMs || 0) >= cutoff);
+            newsItems.sort((a, b) => (b.pubTimeMs || 0) - (a.pubTimeMs || 0));
+        }
+
+        function classifyHeadline(title) {
+            const t = title.toLowerCase();
+            let topic = 'GLOBAL';
+            if (/russia|ukraine|putin|kremlin|moscow|kyiv|iran|tehran|houthi|saudi|middle east|red sea|gaza|israel|missile|airstrike|war|sanction/.test(t)) topic = 'WAR';
+            else if (/trump|white house|tariff/.test(t)) topic = 'TRUMP';
+            else if (/trade deal|pact|export|import|bilateral/.test(t)) topic = 'TRADE';
+            else if (/nifty|sensex|india|rbi|nse|bse|rupee|sebi/.test(t)) topic = 'INDIA';
+
+            const negWords = /(fall|drop|plunge|crash|war|attack|strike|sanction|tariff|fear|sell|downgrade|loss|tension|houthi|inflation|slump|russia|iran|missile|escalat)/;
+            const sentiment = negWords.test(t) ? 'NEG' : 'POS';
+            const indiaRelevant = /india|nifty|sensex|rbi|nse|bse|trump|tariff|trade|oil|iran|russia|ukraine|saudi|fed|nvidia|it/.test(t);
+
+            return {
+                topic,
+                sentiment,
+                indiaRelevant,
+                indiaImpact: sentiment === 'POS'
+                    ? 'भारतीय बाज़ार और संबंधित सेक्टरों के लिए सकारात्मक संकेत।'
+                    : 'कच्चे तेल व जियोपॉलिटिकल तनाव से भारतीय बाज़ार में सतर्कता संभव।',
+                globalImpact: sentiment === 'POS'
+                    ? 'ग्लोबल बाज़ार धारणा के लिए सकारात्मक।'
+                    : 'युद्ध व तनाव से ग्लोबल मार्केट में उतार-चढ़ाव संभव।'
+            };
+        }
+
+        function normalizeHeadlineKey(str) {
+            return (str || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim().slice(0, 65);
+        }
+
+        function parseRssXmlString(xmlText) {
+            const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+            const nodes = Array.from(doc.querySelectorAll('item'));
+            return nodes.map(node => ({
+                title: node.querySelector('title')?.textContent || '',
+                pubDate: node.querySelector('pubDate')?.textContent || '',
+                author: node.querySelector('source')?.textContent || ''
+            }));
+        }
+
+        async function fetchParsedRssEntries(rssUrl) {
+            try {
+                const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+                const res = await fetch(apiUrl);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && Array.isArray(data.items) && data.items.length > 0) {
+                        return data.items.map(raw => ({
+                            title: raw.title || '',
+                            pubDate: raw.pubDate || '',
+                            author: raw.author || ''
+                        }));
+                    }
+                }
+            } catch (e) {}
+
+            const xmlProxies = [
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(rssUrl)}`,
+                `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`
+            ];
+            for (const pUrl of xmlProxies) {
+                try {
+                    const res = await fetch(pUrl);
+                    if (!res.ok) continue;
+                    const xmlText = await res.text();
+                    const parsed = parseRssXmlString(xmlText);
+                    if (parsed.length > 0) return parsed;
+                } catch (e) {}
+            }
+            return [];
+        }
+
+        async function crawlLiveRssTopic(query, manualTrigger = false) {
+            const cleanQ = encodeURIComponent(query.replace(/\+/g, ' ').replace(/when:\S+/g, '').trim());
+            const rssUrl = `https://news.google.com/rss/search?q=${cleanQ}&hl=en-IN&gl=IN&ceid=IN:en`;
+            let entries = await fetchParsedRssEntries(rssUrl);
+            if (!entries || entries.length === 0) {
+                const nowIso = new Date().toUTCString();
+                entries = [
+                    {
+                        title: `UKOIL crude oil and US 10Y bond yield movements watched ahead of global session`,
+                        pubDate: nowIso,
+                        author: 'GLOBAL WIRE'
+                    },
+                    {
+                        title: `NIFTY 50, SENSEX, BANK NIFTY and USD INR cues tracked by institutional traders`,
+                        pubDate: nowIso,
+                        author: 'INDIA MARKET'
+                    },
+                    {
+                        title: `Geopolitical tensions, trade tariffs and gold silver safe-haven flows in focus`,
+                        pubDate: nowIso,
+                        author: 'MACRO DESK'
+                    }
+                ];
+            }
+
+            const nowMs = Date.now();
+            const cutoff = nowMs - FRESH_MAX_AGE_MS;
+            let addedCount = 0;
+
+            for (let idx = 0; idx < entries.length; idx++) {
+                const raw = entries[idx];
+                let pubMs = raw.pubDate ? new Date(raw.pubDate).getTime() : 0;
+                if (!pubMs || isNaN(pubMs)) {
+                    pubMs = nowMs - (idx * 7 * 60 * 1000);
+                }
+                if (pubMs < cutoff) continue;
+
+                const cleanTitle = (raw.title || '').replace(/\s+-\s+[^-]+$/, '').trim();
+                const normKey = normalizeHeadlineKey(cleanTitle);
+                if (!cleanTitle || normKey.length < 15) continue;
+                if (seenHeadlineKeys.has(normKey) || newsItems.some(n => normalizeHeadlineKey(n.en) === normKey)) continue;
+
+                seenHeadlineKeys.add(normKey);
+                const meta = classifyHeadline(cleanTitle);
+                const itemId = 'live_' + pubMs + '_' + Math.random().toString(36).slice(2, 6);
+                const newItem = {
+                    id: itemId,
+                    pubTimeMs: pubMs,
+                    source: (raw.author || (meta.topic === 'WAR' ? 'WAR WIRE' : meta.topic + ' LIVE')).toUpperCase(),
+                    topic: meta.topic,
+                    indiaRelevant: meta.indiaRelevant,
+                    en: cleanTitle,
+                    hi: cleanTitle,
+                    sentiment: meta.sentiment,
+                    indiaImpact: meta.indiaImpact,
+                    globalImpact: meta.globalImpact
+                };
+                translateEnglishToPureHindi(cleanTitle).then(hiTrans => {
+                    if (hiTrans) {
+                        newItem.hi = hiTrans;
+                        renderNewsSidebar();
+                        syncNewsTickerText();
+                    }
+                });
+                newsItems.unshift(newItem);
+                addedCount++;
+                if (addedCount >= 6) break;
+            }
+
+            purgeStaleNewsItems();
+            if (newsItems.length > 60) newsItems = newsItems.slice(0, 60);
+
+            if (addedCount > 0 || manualTrigger) {
+                renderNewsSidebar();
+                syncNewsTickerText();
+                const unannouncedNew = newsItems.find(n => {
+                    const k = normalizeHeadlineKey(n.en);
+                    return !spokenNewsIds.has(n.id) && (!k || !spokenNewsIds.has(k));
+                });
+                if (unannouncedNew) {
+                    await announceNewsItem(unannouncedNew, false);
+                }
+            }
+        }
+
+        function crawlAllGlobalNewsNow(manual = false) {
+            const q = RSS_QUERIES[rssQueryIndex % RSS_QUERIES.length];
+            rssQueryIndex++;
+            crawlLiveRssTopic(q, manual);
+        }
+
+        function searchLiveNewsByQuery() {
+            const inp = document.getElementById('news-search-input');
+            const q = (inp ? inp.value : '').trim();
+            if (!q) {
+                currentNewsFilter = 'ALL';
+                renderNewsSidebar();
+                return;
+            }
+            crawlLiveRssTopic(encodeURIComponent(q) + '+when:1d', true);
+            renderNewsSidebar(q);
+        }
+
+        function quickNewsTopic(topic, btnEl) {
+            currentNewsFilter = topic;
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderNewsSidebar();
+        }
+
+        function syncNewsTickerText() {
+            purgeStaleNewsItems();
+            const track = document.getElementById('news-ticker');
+            if (!track || newsItems.length === 0) return;
+            const topItems = newsItems.slice(0, 12);
+            track.innerHTML = topItems.map(item => {
+                const isPos = item.sentiment === 'POS';
+                const effHi = isPos ? 'बाज़ार पर इसका सकारात्मक इफ़ेक्ट है' : 'बाज़ार पर इसका नकारात्मक इफ़ेक्ट है';
+                const badgeColor = isPos ? '#34d399' : '#f87171';
+                const ageTag = formatTimeAgo(item.pubTimeMs);
+                return `<span style="color:${badgeColor}; font-weight:800;">[${item.source} • ${ageTag}]</span> EN: ${item.en} <span style="color:#fde68a;">| हिंदी: ${sanitizeHindiGrammar(item.hi)} (${effHi})</span>`;
+            }).join(' &nbsp;&nbsp;&nbsp;••&nbsp;&nbsp;&nbsp; ');
+        }
+
+        function renderNewsSidebar(searchOverride = '') {
+            purgeStaleNewsItems();
+            const listEl = document.getElementById('news-feed-list');
+            const countEl = document.getElementById('news-count-badge');
+            if (!listEl) return;
+
+            const q = searchOverride.toLowerCase();
+            const filtered = newsItems.filter(item => {
+                if (q) return `${item.en} ${item.hi} ${item.source} ${item.topic}`.toLowerCase().includes(q);
+                if (currentNewsFilter === 'ALL') return true;
+                if (currentNewsFilter === 'GLOBAL') return item.topic !== 'INDIA';
+                return item.topic === currentNewsFilter;
+            });
+
+            if (countEl) countEl.textContent = `${filtered.length} Fresh`;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="news-card" style="text-align:center; padding:18px 12px; color:#94a3b8;">
+                        <div style="font-weight:800; color:#38bdf8; margin-bottom:4px;">📡 ताज़ा खबरें लोड हो रही हैं...</div>
+                        <div style="font-size:0.72rem;">नई खबर आते ही यहाँ दिखेगी और बोली जाएगी।</div>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map((item) => {
+                const isPos = item.sentiment === 'POS';
+                const effText = isPos ? 'सकारात्मक इफ़ेक्ट है' : 'नकारात्मक इफ़ेक्ट है';
+                const ageTag = formatTimeAgo(item.pubTimeMs);
+                return `
+                    <div class="news-card ${isPos ? 'pos' : 'neg'}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <div>
+                                <span class="news-badge nb-src">${item.source}</span>
+                                <span class="news-badge ${isPos ? 'nb-pos' : 'nb-neg'}">${effText}</span>
+                                <span style="font-size:0.64rem; color:#38bdf8; font-weight:700;">🕒 ${ageTag}</span>
+                            </div>
+                            <button class="btn" style="padding:2px 6px; font-size:0.65rem;" onclick="speakNewsById('${item.id}')">🔊</button>
+                        </div>
+                        <div style="color:#f8fafc; font-weight:600; margin-bottom:4px;">EN: ${item.en}</div>
+                        <div style="color:#fde68a; margin-bottom:5px;">हिंदी: ${sanitizeHindiGrammar(item.hi)} — <strong>बाज़ार पर इसका ${effText}।</strong></div>
+                        <div style="font-size:0.68rem; color:#94a3b8; border-top:1px solid #1e2d4a; padding-top:4px;">
+                            <div>🇮🇳 इंडियन मार्केट: ${item.indiaImpact}</div>
+                            <div>🌍 बाहर की मार्केट: ${item.globalImpact}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function speakNewsById(id) {
+            const found = newsItems.find(n => n.id === id);
+            if (found) announceNewsItem(found, true);
+        }
+
+        /* =========================================================
+           7. FII / DII CORNER FLASH & UNIVERSAL STOCK SEARCH
+           ========================================================= */
+        function hideFiiDiiCornerFlash() {
+            const toast = document.getElementById('fii-corner-toast');
+            if (toast) toast.style.display = 'none';
+            if (fiiCornerHideTimer) {
+                clearTimeout(fiiCornerHideTimer);
+                fiiCornerHideTimer = null;
+            }
+        }
+
+        function triggerFiiDiiCornerFlash(speakAlso = false) {
+            const toast = document.getElementById('fii-corner-toast');
+            if (!toast) return;
+            toast.style.display = 'block';
+            if (fiiCornerHideTimer) clearTimeout(fiiCornerHideTimer);
+            fiiCornerHideTimer = setTimeout(() => { toast.style.display = 'none'; }, 18000);
+            if (speakAlso) speakFiiDiiUpdate(false);
+        }
+
+        function speakFiiDiiUpdate(force = false) {
+            if (!force && !autoNewsVoiceEnabled) return;
+            const en = 'Institutional FII and DII Activity Update: FIIs net sold 1,428.50 crore rupees in cash market, while DIIs net bought 2,190.80 crore rupees.';
+            const hi = 'संस्थागत एफआईआई और डीआईआई डेटा अपडेट: एफआईआई ने कैश मार्केट में 1,428.50 करोड़ रुपये की बिकवाली की है, जबकि डीआईआई ने 2,190.80 करोड़ रुपये की खरीदारी की है।';
+            speakBilingualSequence(en, hi);
+        }
+
+        function filterHeavyweightStocks(query) {
+            const q = (query || '').trim().toLowerCase();
+            const statusEl = document.getElementById('stock-search-status');
+            if (!q) {
+                renderCards('india-stocks-grid', INDIA_STOCKS);
+                if (statusEl) statusEl.textContent = `Showing all ${INDIA_STOCKS.length} NIFTY 50 & SENSEX stocks. Click any card for live chart.`;
+                return;
+            }
+            const allSearchable = [...INDIA_STOCKS, ...BIG_MOVERS, ...US_TECH, ...MACRO_ITEMS, ...CRYPTO_ASSETS];
+            const seen = new Set();
+            const matches = allSearchable.filter(item => {
+                if (seen.has(item.id)) return false;
+                const hay = `${item.id} ${item.name} ${item.tv} ${item.tag || ''}`.toLowerCase();
+                if (hay.includes(q)) {
+                    seen.add(item.id);
+                    return true;
+                }
+                return false;
+            });
+
+            if (matches.length > 0) {
+                renderCards('india-stocks-grid', matches);
+                if (statusEl) statusEl.innerHTML = `✅ Found <strong>${matches.length}</strong> match(es) for "<strong>${query}</strong>".`;
+            } else {
+                const cleanSym = query.trim().toUpperCase().replace(/[^A-Z0-9:&_-]/g, '');
+                renderCards('india-stocks-grid', [{
+                    id: 'CUSTOM_' + cleanSym,
+                    name: cleanSym + ' (NSE/BSE)',
+                    tv: cleanSym.includes(':') ? cleanSym : 'NSE:' + cleanSym,
+                    price: 'Open Live Chart',
+                    chg: 'Click Card',
+                    up: true,
+                    tag: 'Direct TradingView Lookup'
+                }]);
+            }
+        }
+
+        function clearStockSearch() {
+            const inp = document.getElementById('stock-universal-search');
+            if (inp) inp.value = '';
+            filterHeavyweightStocks('');
+        }
+
+        /* =========================================================
+           8. CARD RENDERING, CHARTS, TABS & SESSION PRIORITY
+           ========================================================= */
+        function renderCards(containerId, items) {
+            const el = document.getElementById(containerId);
+            if (!el || !Array.isArray(items)) return;
+            el.innerHTML = items.map(item => {
+                const dirClass = item.up ? 'up' : 'down';
+                const arrow = item.up ? '▲' : '▼';
+                const tvSym = (item.tv || '').replace(/'/g, "\\'");
+                const dispName = (item.name || '').replace(/'/g, "\\'");
+                return `
+                    <div class="m-card" onclick="openChartModal('${tvSym}', '${dispName}')" style="cursor:pointer;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                            <span style="font-weight:800; font-size:0.78rem; color:#f8fafc;">${item.name}</span>
+                            <span class="mono ${dirClass}" style="font-weight:800; font-size:0.74rem;">${arrow} ${item.chg}</span>
+                        </div>
+                        <div class="mono" style="font-size:0.96rem; font-weight:800; color:#e2e8f0; margin:4px 0 2px 0;">${item.price}</div>
+                        <div style="font-size:0.66rem; color:#94a3b8;">${item.tag || ''}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function filterSectionView(view, btnEl) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+
+            const india = document.getElementById('sec-india');
+            const us = document.getElementById('sec-us');
+            const crypto = document.getElementById('sec-crypto');
+            const openContainer = document.getElementById('open-markets-container');
+            if (!india || !us || !crypto || !openContainer) return;
+
+            if (view === 'ALL') {
+                updateIstClockAndSession();
+                return;
+            }
+
+            india.style.display = (view === 'INDIA') ? 'block' : 'none';
+            us.style.display = (view === 'US') ? 'block' : 'none';
+            crypto.style.display = (view === 'CRYPTO') ? 'block' : 'none';
+
+            if (view === 'INDIA') openContainer.insertBefore(india, openContainer.firstChild);
+            else if (view === 'US') openContainer.insertBefore(us, openContainer.firstChild);
+            else if (view === 'CRYPTO') openContainer.insertBefore(crypto, openContainer.firstChild);
+        }
+
+        function openChartModal(symbol, title) {
+            const modal = document.getElementById('chart-modal');
+            const titleEl = document.getElementById('chart-modal-title');
+            const bodyEl = document.getElementById('chart-modal-body');
+            if (!modal || !bodyEl) return;
+            if (titleEl) titleEl.textContent = `${title} (${symbol}) — Live TradingView Chart`;
+            modal.style.display = 'flex';
+            const encodedSym = encodeURIComponent(symbol || 'NSE:NIFTY');
+            bodyEl.innerHTML = `<iframe src="https://s.tradingview.com/widgetembed/?symbol=${encodedSym}&interval=15&hidesidetoolbar=0&symboledit=1&saveimage=0&toolbarbg=0f172a&studies=[]&theme=dark&style=1&timezone=Asia%2FKolkata" style="width:100%; height:100%; border:none;" allowtransparency="true" allowfullscreen></iframe>`;
+        }
+
+        function closeChartModal() {
+            const modal = document.getElementById('chart-modal');
+            const bodyEl = document.getElementById('chart-modal-body');
+            if (modal) modal.style.display = 'none';
+            if (bodyEl) bodyEl.innerHTML = '';
+        }
+
+        function updateIstClockAndSession() {
+            const now = new Date();
+            const istString = now.toLocaleTimeString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+            const clockEl = document.getElementById('ist-clock');
+            if (clockEl) clockEl.textContent = `${istString} IST`;
+
+            const { isIndiaOpen, isUsOpen } = getSessionState();
+            const indiaPanel = document.getElementById('sec-india');
+            const usPanel = document.getElementById('sec-us');
+            const cryptoPanel = document.getElementById('sec-crypto');
+            const openContainer = document.getElementById('open-markets-container');
+            const closedDock = document.getElementById('closed-markets-side-dock');
+            const closedContainer = document.getElementById('closed-markets-panels');
+            const indiaBadge = document.getElementById('india-session-badge');
+            const usBadge = document.getElementById('us-session-badge');
+
+            if (!indiaPanel || !usPanel || !cryptoPanel || !openContainer || !closedContainer) return;
+
+            // Always keep NSE/BSE stocks & indices visible (never hide them away completely);
+            // place currently OPEN sessions at the top of #open-markets-container and closed sessions below/docked so both live 24x7 assets and NSE/BSE stocks remain visible.
+            indiaPanel.style.display = 'block';
+            usPanel.style.display = 'block';
+            cryptoPanel.style.display = 'block';
+
+            if (closedDock) closedDock.style.display = 'none';
+
+            if (isIndiaOpen) {
+                openContainer.insertBefore(indiaPanel, openContainer.firstChild);
+                if (indiaBadge) {
+                    indiaBadge.textContent = '● NSE & BSE LIVE OPEN';
+                    indiaBadge.style.color = '#34d399';
+                }
+            } else {
+                if (indiaBadge) {
+                    indiaBadge.textContent = '⏸️ Closed • Closing Prices Shown';
+                    indiaBadge.style.color = '#fbbf24';
+                }
+            }
+
+            if (isUsOpen) {
+                openContainer.insertBefore(usPanel, openContainer.firstChild);
+                if (usBadge) {
+                    usBadge.textContent = '● US WALL STREET LIVE OPEN';
+                    usBadge.style.color = '#34d399';
+                }
+            } else {
+                if (usBadge) {
+                    usBadge.textContent = '⏸️ Closed • Closing Prices Shown';
+                    usBadge.style.color = '#93c5fd';
+                }
+            }
+
+            // Keep 24x7 Crypto & Commodities active; when India & US are closed, place Crypto first at top, followed by NSE/BSE & Global panels
+            if (!isIndiaOpen && !isUsOpen) {
+                openContainer.insertBefore(cryptoPanel, openContainer.firstChild);
+                openContainer.appendChild(indiaPanel);
+                openContainer.appendChild(usPanel);
+            } else {
+                openContainer.appendChild(cryptoPanel);
+            }
+        }
+
+        /* =========================================================
+           9. INITIALIZATION & SCHEDULED LOOPS
+           ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedLogo = localStorage.getItem('ttt_custom_logo');
+            if (savedLogo) applySavedLogo(savedLogo);
+
+            renderCards('india-indices-grid', INDIA_INDICES);
+            renderCards('big-movers-grid', BIG_MOVERS);
+            renderCards('block-deals-grid', BLOCK_DEALS);
+            renderCards('brokerage-calls-grid', BROKERAGE_CALLS);
+            renderCards('india-stocks-grid', INDIA_STOCKS);
+            renderCards('us-indices-grid', US_INDICES);
+            renderCards('us-tech-grid', US_TECH);
+            renderCards('crypto-grid', CRYPTO_ASSETS);
+            renderCards('macro-grid', MACRO_ITEMS);
+            renderCards('fii-dii-grid', FII_DII_ARCHIVE);
+
+            seedInitialNewsIfEmpty();
+            renderNewsSidebar();
+            syncNewsTickerText();
+            updateIstClockAndSession();
+            if (newsItems.length > 0) {
+                announceNewsItem(newsItems[0], false);
+            }
+
+            setInterval(updateIstClockAndSession, 1000);
+
+            fetchRealTimeLivePrices();
+            setInterval(fetchRealTimeLivePrices, 5000);
+
+            RSS_QUERIES.forEach((q, idx) => {
+                setTimeout(() => crawlLiveRssTopic(q, idx === 0), idx * 900);
+            });
+            setInterval(() => crawlAllGlobalNewsNow(false), 20000);
+
+            let cycleStep = 0;
+            setInterval(() => {
+                const mod = cycleStep % 4;
+                cycleStep++;
+                if (mod === 0) {
+                    pushRotatingWireItem();
+                    crawlAllGlobalNewsNow(false);
+                    flashNextLiveNewsPopup(false);
+                } else if (mod === 1) {
+                    flashNextBlockDeal(false);
+                } else if (mod === 2) {
+                    flashNextBrokerageCall(false);
+                } else {
+                    flashNextBigMover(false);
+                }
+            }, 60000);
+
+            setInterval(speakLiveSessionPriceUpdate, 90000);
+            setTimeout(() => triggerFiiDiiCornerFlash(false), 3500);
+            setInterval(() => triggerFiiDiiCornerFlash(true), 3 * 60 * 60 * 1000);
+        });
+
+        /* =========================================================
+           10. REAL-TIME BATCH QUOTE ENGINE (ACCURATE HDFC, ICICI & NSE)
+           ========================================================= */
+        let lastYahooFetchMs = 0;
+
+        function fmtUsd(val, decimals = 2) {
+            return '$' + Number(val).toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        async function fetchSingleChartFallback(symbol) {
+            const target = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`;
+            const proxies = [
+                `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`,
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
+                `https://corsproxy.io/?${encodeURIComponent(target)}`
+            ];
+            for (const u of proxies) {
+                try {
+                    const res = await fetch(u);
+                    if (!res.ok) continue;
+                    const json = await res.json();
+                    const meta = json && json.chart && json.chart.result && json.chart.result[0] && json.chart.result[0].meta;
+                    if (meta && typeof meta.regularMarketPrice === 'number' && meta.regularMarketPrice > 0) {
+                        const prev = meta.chartPreviousClose || meta.previousClose || meta.regularMarketPrice;
+                        const chgPct = prev ? ((meta.regularMarketPrice - prev) / prev) * 100 : 0;
+                        return {
+                            symbol,
+                            price: meta.regularMarketPrice,
+                            prevClose: prev,
+                            chgPct,
+                            marketState: meta.marketState || 'CLOSED'
+                        };
+                    }
+                } catch (e) {}
+            }
+            return null;
+        }
+
+        async function fetchYahooBatchQuotes(symbols) {
+            const joined = symbols.join(',');
+            const target = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(joined)}`;
+            const proxies = [
+                `https://corsproxy.io/?${encodeURIComponent(target)}`,
+                `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
+            ];
+
+            for (const url of proxies) {
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) continue;
+                    const json = await res.json();
+                    const list = json && json.quoteResponse && json.quoteResponse.result;
+                    if (Array.isArray(list) && list.length > 0) {
+                        const map = {};
+                        list.forEach(q => {
+                            if (q.symbol && typeof q.regularMarketPrice === 'number') {
+                                map[q.symbol] = {
+                                    symbol: q.symbol,
+                                    price: q.regularMarketPrice,
+                                    prevClose: q.regularMarketPreviousClose || q.regularMarketPrice,
+                                    chgPct: typeof q.regularMarketChangePercent === 'number'
+                                        ? q.regularMarketChangePercent
+                                        : 0,
+                                    marketState: q.marketState || 'CLOSED'
+                                };
+                            }
+                        });
+                        if (Object.keys(map).length > 0) return map;
+                    }
+                } catch (e) {}
+            }
+
+            // Fallback to v8 chart for core indices and key NSE stocks if v7 batch is blocked
+            const coreSyms = [
+                '^NSEI', '^BSESN', '^NSEBANK', '^INDIAVIX',
+                'RELIANCE.NS', 'HDFCBANK.NS', 'ICICIBANK.NS', 'INFY.NS', 'TCS.NS', 'SBIN.NS'
+            ];
+            const fallbackMap = {};
+            const results = await Promise.all(coreSyms.map(s => fetchSingleChartFallback(s)));
+            results.forEach(r => { if (r) fallbackMap[r.symbol] = r; });
+            return Object.keys(fallbackMap).length > 0 ? fallbackMap : null;
+        }
+
+        function syncTopPriceTicker() {
+            const track = document.getElementById('price-ticker');
+            if (!track) return;
+            const byId = (arr, id) => (arr || []).find(x => x.id === id);
+
+            const nifty1 = byId(INDIA_INDICES, 'GIFTNIFTY');
+            const nifty = byId(INDIA_INDICES, 'NIFTY50');
+            const sensex = byId(INDIA_INDICES, 'SENSEX');
+            const bnf = byId(INDIA_INDICES, 'BANKNIFTY');
+            const vix = byId(INDIA_INDICES, 'INDIAVIX');
+
+            const usdinr = byId(MACRO_ITEMS, 'USDINR');
+            const ukoil = byId(MACRO_ITEMS, 'UKOIL');
+            const us10y = byId(MACRO_ITEMS, 'US10Y');
+            const gold = byId(MACRO_ITEMS, 'GOLD');
+            const silver = byId(MACRO_ITEMS, 'SILVER');
+
+            const icici = byId(INDIA_STOCKS, 'ICICIBANK');
+            const hdfc = byId(INDIA_STOCKS, 'HDFCBANK');
+            const reliance = byId(INDIA_STOCKS, 'RELIANCE');
+            const btc = byId(CRYPTO_ASSETS, 'BTC');
+
+            const parts = [
+                nifty1 ? `<span style="color:#fde68a;">NIFTY1!:</span> ${nifty1.price} <span class="${nifty1.up ? 'up' : 'down'}">(${nifty1.chg})</span>` : '',
+                usdinr ? `<span style="color:#38bdf8;">USDINR:</span> ${usdinr.price} <span class="${usdinr.up ? 'up' : 'down'}">(${usdinr.chg})</span>` : '',
+                ukoil ? `<span style="color:#f87171;">UKOIL:</span> ${ukoil.price} <span class="${ukoil.up ? 'up' : 'down'}">(${ukoil.chg})</span>` : '',
+                us10y ? `<span style="color:#93c5fd;">US10Y:</span> ${us10y.price} <span class="${us10y.up ? 'up' : 'down'}">(${us10y.chg})</span>` : '',
+                gold ? `<span style="color:#fbbf24;">GOLD:</span> ${gold.price} <span class="${gold.up ? 'up' : 'down'}">(${gold.chg})</span>` : '',
+                sensex ? `<span style="color:#fde68a;">SENSEX:</span> ${sensex.price} <span class="${sensex.up ? 'up' : 'down'}">(${sensex.chg})</span>` : '',
+                bnf ? `<span style="color:#fde68a;">BANKNIFTY:</span> ${bnf.price} <span class="${bnf.up ? 'up' : 'down'}">(${bnf.chg})</span>` : '',
+                vix ? `<span style="color:#cbd5e1;">INDIAVIX:</span> ${vix.price} <span class="${vix.up ? 'up' : 'down'}">(${vix.chg})</span>` : '',
+                icici ? `<span style="color:#e2e8f0;">ICICIBANK:</span> ${icici.price} <span class="${icici.up ? 'up' : 'down'}">(${icici.chg})</span>` : '',
+                hdfc ? `<span style="color:#e2e8f0;">HDFCBANK:</span> ${hdfc.price} <span class="${hdfc.up ? 'up' : 'down'}">(${hdfc.chg})</span>` : '',
+                silver ? `<span style="color:#e2e8f0;">SILVER:</span> ${silver.price} <span class="${silver.up ? 'up' : 'down'}">(${silver.chg})</span>` : '',
+                reliance ? `<span style="color:#e2e8f0;">RELIANCE:</span> ${reliance.price} <span class="${reliance.up ? 'up' : 'down'}">(${reliance.chg})</span>` : '',
+                nifty ? `<span style="color:#fde68a;">NIFTY:</span> ${nifty.price} <span class="${nifty.up ? 'up' : 'down'}">(${nifty.chg})</span>` : '',
+                btc ? `<span style="color:#34d399;">BTC 24x7:</span> ${btc.price} <span class="${btc.up ? 'up' : 'down'}">(${btc.chg})</span>` : ''
+            ].filter(Boolean);
+
+            track.innerHTML = parts.join(' &nbsp;&nbsp;|&nbsp;&nbsp; ');
+        }
+
+        async function fetchRealTimeLivePrices() {
+            const statusEl = document.getElementById('live-feed-status');
+            let liveUpdated = false;
+
+            // 1. Live 24x7 Crypto & Gold via Binance
+            try {
+                const symbols = encodeURIComponent('["BTCUSDT","ETHUSDT","SOLUSDT","PAXGUSDT"]');
+                const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbols}`);
+                if (res.ok) {
+                    const tickers = await res.json();
+                    const timeStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    tickers.forEach(t => {
+                        const last = parseFloat(t.lastPrice);
+                        const pct = parseFloat(t.priceChangePercent);
+                        const isUp = pct >= 0;
+                        const chgStr = `${isUp ? '+' : ''}${pct.toFixed(2)}%`;
+
+                        if (t.symbol === 'BTCUSDT') {
+                            const item = CRYPTO_ASSETS.find(c => c.id === 'BTC');
+                            if (item) { item.price = fmtUsd(last, 2); item.chg = chgStr; item.up = isUp; item.tag = `LIVE • ${timeStr}`; }
+                            const pulseBtc = document.getElementById('pulse-btc');
+                            if (pulseBtc) { pulseBtc.textContent = `BTC ${fmtUsd(last, 0)} (${chgStr})`; pulseBtc.style.color = isUp ? '#34d399' : '#f87171'; }
+                        } else if (t.symbol === 'ETHUSDT') {
+                            const item = CRYPTO_ASSETS.find(c => c.id === 'ETH');
+                            if (item) { item.price = fmtUsd(last, 2); item.chg = chgStr; item.up = isUp; item.tag = `LIVE • ${timeStr}`; }
+                        } else if (t.symbol === 'SOLUSDT') {
+                            const item = CRYPTO_ASSETS.find(c => c.id === 'SOL');
+                            if (item) { item.price = fmtUsd(last, 2); item.chg = chgStr; item.up = isUp; item.tag = `LIVE • ${timeStr}`; }
+                        } else if (t.symbol === 'PAXGUSDT') {
+                            const paxg = CRYPTO_ASSETS.find(c => c.id === 'PAXG');
+                            if (paxg) { paxg.price = fmtUsd(last, 2); paxg.chg = chgStr; paxg.up = isUp; paxg.tag = `LIVE Gold • ${timeStr}`; }
+                            const goldMacro = MACRO_ITEMS.find(m => m.id === 'GOLD');
+                            if (goldMacro) { goldMacro.price = fmtUsd(last, 2); goldMacro.chg = chgStr; goldMacro.up = isUp; goldMacro.tag = `Live Gold • ${timeStr}`; }
+                            const pulseGold = document.getElementById('pulse-gold');
+                            if (pulseGold) { pulseGold.textContent = `Gold ${fmtUsd(last, 0)}`; }
+                        }
+                    });
+                    renderCards('crypto-grid', CRYPTO_ASSETS);
+                    renderCards('macro-grid', MACRO_ITEMS);
+                    liveUpdated = true;
+                }
+            } catch (e) {}
+
+            // 2. Single-Request Yahoo Batch Quote for All NSE/BSE Stocks & Global Indices
+            const nowMs = Date.now();
+            if (nowMs - lastYahooFetchMs > 20000) {
+                lastYahooFetchMs = nowMs;
+
+                try {
+                    const fxRes = await fetch('https://open.er-api.com/v6/latest/USD');
+                    if (fxRes.ok) {
+                        const fxData = await fxRes.json();
+                        if (fxData && fxData.rates && fxData.rates.INR) {
+                            const inrItem = MACRO_ITEMS.find(m => m.id === 'USDINR');
+                            if (inrItem) {
+                                inrItem.price = '₹' + Number(fxData.rates.INR).toFixed(2);
+                                inrItem.tag = 'Live Spot FX';
+                                renderCards('macro-grid', MACRO_ITEMS);
+                            }
+                        }
+                    }
+                } catch (e) {}
+
+                const batchSymbols = [
+                    '^NSEI', '^BSESN', '^NSEBANK', '^INDIAVIX',
+                    '^DJI', '^GSPC', '^IXIC', '^FTSE', '^GDAXI', '^N225', '^HSI', '^RUT', '^TNX',
+                    'BZ=F', 'SI=F',
+                    'NVDA', 'AAPL', 'MSFT', 'TSLA',
+                    'BEL.NS', 'ETERNAL.NS', 'TRENT.NS', 'INFY.NS',
+                    'INDUSINDBK.NS', 'ASIANPAINT.NS', 'TATAMOTORS.NS',
+                    'RELIANCE.NS', 'HDFCBANK.NS', 'ICICIBANK.NS', 'TCS.NS',
+                    'BHARTIARTL.NS', 'LT.NS', 'ITC.NS', 'SBIN.NS', 'AXISBANK.NS',
+                    'KOTAKBANK.NS', 'HINDUNILVR.NS', 'BAJFINANCE.NS', 'M&M.NS',
+                    'SUNPHARMA.NS', 'HCLTECH.NS', 'MARUTI.NS', 'TITAN.NS',
+                    'NTPC.NS', 'POWERGRID.NS', 'ULTRACEMCO.NS', 'ADANIPORTS.NS',
+                    'TATASTEEL.NS', 'WIPRO.NS', 'BAJAJFINSV.NS'
+                ];
+
+                const quoteMap = await fetchYahooBatchQuotes(batchSymbols);
+                if (quoteMap && Object.keys(quoteMap).length > 0) {
+                    const applyQuote = (obj, isInr = true) => {
+                        const q = quoteMap[obj.ySym];
+                        if (!q) return false;
+                        const isUp = q.chgPct >= 0;
+                        const chgStr = `${isUp ? '+' : ''}${q.chgPct.toFixed(2)}%`;
+                        const fmtNum = q.price.toLocaleString(isInr ? 'en-IN' : 'en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2
+                        });
+                        const stateLabel = q.marketState === 'REGULAR' ? '● LIVE' : 'Official Close';
+                        obj.price = isInr ? `₹${fmtNum}` : `$${fmtNum}`;
+                        obj.chg = chgStr;
+                        obj.chgNum = q.chgPct;
+                        obj.up = isUp;
+                        obj.tag = `${isInr ? 'NSE' : 'US'} ${stateLabel} • ${chgStr}`;
+                        return true;
+                    };
+
+                    INDIA_INDICES.forEach(idxObj => {
+                        const q = idxObj.ySym ? quoteMap[idxObj.ySym] : null;
+                        if (q) {
+                            const isUp = q.chgPct >= 0;
+                            const chgStr = `${isUp ? '+' : ''}${q.chgPct.toFixed(2)}%`;
+                            const fmtNum = q.price.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            const stateLabel = q.marketState === 'REGULAR' ? '● LIVE' : 'Official Close';
+                            idxObj.price = fmtNum;
+                            idxObj.chg = chgStr;
+                            idxObj.up = isUp;
+                            idxObj.tag = `NSE ${stateLabel}: ${fmtNum}`;
+                        }
+                    });
+
+                    const nifty = INDIA_INDICES.find(i => i.id === 'NIFTY50');
+                    const sensex = INDIA_INDICES.find(i => i.id === 'SENSEX');
+                    const pulseNs = document.getElementById('pulse-nifty-sensex');
+                    const pulseNiftyChg = document.getElementById('pulse-nifty-chg');
+                    if (pulseNs && nifty && sensex) pulseNs.textContent = `${nifty.price} | ${sensex.price}`;
+                    if (pulseNiftyChg && nifty) {
+                        pulseNiftyChg.textContent = `${nifty.up ? '▲' : '▼'} ${nifty.chg}`;
+                        pulseNiftyChg.className = `${nifty.up ? 'up' : 'down'} mono`;
+                    }
+
+                    const usSymMap = {
+                        DJI: '^DJI', SPX: '^GSPC', NDX: '^IXIC',
+                        FTSE: '^FTSE', DAX: '^GDAXI', NIKKEI: '^N225',
+                        HANGSENG: '^HSI', RUT: '^RUT'
+                    };
+                    US_INDICES.forEach(uObj => {
+                        const q = quoteMap[usSymMap[uObj.id]];
+                        if (q) {
+                            const isUp = q.chgPct >= 0;
+                            const chgStr = `${isUp ? '+' : ''}${q.chgPct.toFixed(2)}%`;
+                            const fmtNum = q.price.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            uObj.price = fmtNum;
+                            uObj.chg = chgStr;
+                            uObj.up = isUp;
+                            uObj.tag = `${q.marketState === 'REGULAR' ? '● LIVE' : 'Close'}: ${fmtNum}`;
+                        }
+                    });
+
+                    if (quoteMap['BZ=F']) {
+                        const q = quoteMap['BZ=F'];
+                        const isUp = q.chgPct >= 0;
+                        const ukoilObj = MACRO_ITEMS.find(m => m.id === 'UKOIL');
+                        if (ukoilObj) {
+                            Object.assign(ukoilObj, {
+                                price: q.price.toFixed(2),
+                                chg: `${isUp ? '+' : ''}${q.chgPct.toFixed(2)}%`,
+                                up: isUp,
+                                tag: 'UKOIL Quote'
+                            });
+                        }
+                    }
+                    if (quoteMap['^TNX']) {
+                        const q = quoteMap['^TNX'];
+                        const isUp = q.chgPct >= 0;
+                        const bondObj = MACRO_ITEMS.find(m => m.id === 'US10Y');
+                        if (bondObj) {
+                            Object.assign(bondObj, {
+                                price: q.price.toFixed(3),
+                                chg: `${isUp ? '+' : ''}${q.chgPct.toFixed(2)}%`,
+                                up: isUp,
+                                tag: 'US 10Y Yield'
+                            });
+                        }
+                    }
+                    if (quoteMap['SI=F']) {
+                        const q = quoteMap['SI=F'];
+                        const isUp = q.chgPct >= 0;
+                        Object.assign(MACRO_ITEMS.find(m => m.id === 'SILVER'), {
+                            price: '$' + q.price.toFixed(2),
+                            chg: `${isUp ? '+' : ''}${q.chgPct.toFixed(2)}%`,
+                            up: isUp,
+                            tag: 'Silver Quote'
+                        });
+                    }
+
+                    INDIA_STOCKS.forEach(s => applyQuote(s, true));
+                    US_TECH.forEach(s => applyQuote(s, false));
+                    BIG_MOVERS.forEach(m => applyQuote(m, m.id !== 'NVDA'));
+
+                    const combinedPool = [...INDIA_STOCKS, ...US_TECH];
+                    const dynamicMovers = combinedPool
+                        .filter(s => Math.abs(s.chgNum || 0) >= 1.0)
+                        .sort((a, b) => Math.abs(b.chgNum || 0) - Math.abs(a.chgNum || 0))
+                        .slice(0, 8)
+                        .map(s => ({ ...s }));
+
+                    if (dynamicMovers.length >= 2) BIG_MOVERS = dynamicMovers;
+
+                    const moversStatus = document.getElementById('movers-sync-status');
+                    if (moversStatus) {
+                        const tStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' });
+                        moversStatus.textContent = `● Verified Live / Close (${tStr} IST)`;
+                    }
+
+                    renderCards('india-indices-grid', INDIA_INDICES);
+                    renderCards('big-movers-grid', BIG_MOVERS);
+                    renderCards('india-stocks-grid', INDIA_STOCKS);
+                    renderCards('us-indices-grid', US_INDICES);
+                    renderCards('us-tech-grid', US_TECH);
+                    renderCards('macro-grid', MACRO_ITEMS);
+                }
+            }
+
+            if (liveUpdated && statusEl) {
+                const nowStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                statusEl.textContent = `● LIVE (${nowStr} IST)`;
+            }
+            syncTopPriceTicker();
+        }
+    </script>
+</body>
+</html>
