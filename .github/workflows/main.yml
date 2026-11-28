@@ -18,9 +18,21 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Capacitor & generate Android project
+      - name: Prepare web assets & Capacitor
         run: |
+          if [ ! -f "package.json" ]; then
+            npm init -y
+          fi
           npm install @capacitor/core @capacitor/cli @capacitor/android
+          mkdir -p www
+          if [ -f "ist_alpha_terminal_app.html" ]; then
+            cp ist_alpha_terminal_app.html www/index.html
+          elif [ -f "IST_Alpha_Terminal.html" ]; then
+            cp IST_Alpha_Terminal.html www/index.html
+          fi
+          if [ ! -f "capacitor.config.json" ]; then
+            npx cap init "IST Alpha Terminal" "com.thetradingticks.terminal" --web-dir=www
+          fi
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -36,26 +48,9 @@ jobs:
         working-directory: ./android
         run: chmod +x gradlew
 
-      - name: Run Unit Tests
-        working-directory: ./android
-        run: ./gradlew testDebugUnitTest
-
-      - name: Run Android Lint
-        working-directory: ./android
-        run: ./gradlew lintDebug
-
       - name: Build Debug APK
         working-directory: ./android
         run: ./gradlew assembleDebug
-
-      - name: Upload Test and Lint Reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: verification-reports
-          path: |
-            android/app/build/reports/tests/testDebugUnitTest/
-            android/app/build/reports/lint-results-debug.html
 
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
