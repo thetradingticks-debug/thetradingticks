@@ -1,5 +1,21 @@
+set -e
+mkdir -p www Androidrun/app/src/main/assets/public
+
+cp ./The_Trading_Ticks_News_v52_FINAL_VERIFIED.html www/index.html
+cp ./The_Trading_Ticks_News_v52_FINAL_VERIFIED.html Androidrun/app/src/main/assets/public/index.html
+
+cat > capacitor.config.json << 'EOF'
 {
   "appId": "com.thetradingticks.terminal",
   "appName": "IST Alpha Terminal",
   "webDir": "www"
 }
+EOF
+
+if [ -d "android" ]; then
+  npx cap copy android
+elif [ -d "Androidrun/app" ]; then
+  echo "Using existing Androidrun project directly"
+else
+  npx cap add android --app-id com.thetradingticks.terminal --app-name "IST Alpha Terminal"
+fi
