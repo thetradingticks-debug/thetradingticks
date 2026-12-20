@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: 'gradle'
 
       - name: Prepare Capacitor & Android project
         shell: bash
@@ -42,9 +43,9 @@ jobs:
             "version": "52.0.0",
             "private": true,
             "dependencies": {
-              "@capacitor/core": "^6.0.0",
-              "@capacitor/cli": "^6.0.0",
-              "@capacitor/android": "^6.0.0"
+              "@capacitor/core": "6.1.2",
+              "@capacitor/cli": "6.1.2",
+              "@capacitor/android": "6.1.2"
             }
           }
           EOF
@@ -69,12 +70,57 @@ jobs:
           npx cap add android
           npx cap copy android
 
+      - name: Fix Gradle Repositories & Properties
+        shell: bash
+        run: |
+          set -e
+          python3 - << 'PY'
+          from pathlib import Path
+          import re
+
+          build_gradle = Path("android/build.gradle")
+          if build_gradle.exists():
+              txt = build_gradle.read_text(encoding="utf-8")
+              txt = re.sub(
+                  r"classpath\s+['\"]com\.android\.tools\.build:gradle:[^'\"]+['\"]",
+                  "classpath 'com.android.tools.build:gradle:8.2.1'",
+                  txt
+              )
+              if "mavenCentral()" not in txt:
+                  txt = txt.replace("google()", "google()\n        mavenCentral()")
+              build_gradle.write_text(txt, encoding="utf-8")
+
+          vars_gradle = Path("android/variables.gradle")
+          if vars_gradle.exists():
+              vtxt = vars_gradle.read_text(encoding="utf-8")
+              vtxt = re.sub(
+                  r"gradleVersion\s*=\s*['\"][^'\"]+['\"]",
+                  "gradleVersion = '8.2.1'",
+                  vtxt
+              )
+              vars_gradle.write_text(vtxt, encoding="utf-8")
+
+          gradle_props = Path("android/gradle.properties")
+          props = gradle_props.read_text(encoding="utf-8") if gradle_props.exists() else ""
+          for line in [
+              "org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8",
+              "android.useAndroidX=true",
+              "android.jetifier.enabled=true"
+          ]:
+              key = line.split("=")[0]
+              if key not in props:
+                  props += "\n" + line
+          gradle_props.write_text(props.strip() + "\n", encoding="utf-8")
+          print("Updated Gradle config cleanly")
+          PY
+
       - name: Enable Network & WebView Permissions
         shell: bash
         run: |
           set -e
           python3 - << 'PY'
           from pathlib import Path
+          import re
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           txt = manifest.read_text(encoding="utf-8")
@@ -82,19 +128,20 @@ jobs:
           if "android.permission.INTERNET" not in txt:
               txt = txt.replace(
                   "<application",
-                  '<uses-permission android:name="android.permission.INTERNET" />\n    <application',
+                  '<uses-permission android:name="android.permission.INTERNET" />\n\n    <application',
                   1
               )
 
           if "android:usesCleartextTraffic=" not in txt:
-              txt = txt.replace(
-                  "<application",
+              txt = re.sub(
+                  r'<application\b',
                   '<application android:usesCleartextTraffic="true"',
-                  1
+                  txt,
+                  count=1
               )
 
           manifest.write_text(txt, encoding="utf-8")
-          print("Updated AndroidManifest.xml")
+          print("Updated AndroidManifest.xml safely")
           PY
 
       - name: Inject Native Android TTS Bridge
