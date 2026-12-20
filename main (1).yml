@@ -1,0 +1,474 @@
+name: Build Trading Ticks v52 APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate workflow YAML indentation
+        shell: bash
+        run: |
+          python3 - << 'PY'
+          import yaml
+          from pathlib import Path
+          data = yaml.safe_load(Path(".github/workflows/main.yml").read_text(encoding="utf-8"))
+          assert "jobs" in data and "build-apk" in data["jobs"]
+          print("YAML valid")
+          PY
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Prepare Capacitor & Android project
+        shell: bash
+        run: |
+          set -e
+
+          SRC_HTML="./The_Trading_Ticks_News_v52_FINAL_VERIFIED.html"
+          if [ ! -f "$SRC_HTML" ]; then
+            echo "ERROR: $SRC_HTML not found in repo root!"
+            ls -la
+            exit 1
+          fi
+
+          cat > package.json << 'EOF'
+          {
+            "name": "thetradingticks-terminal",
+            "version": "52.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "6.1.2",
+              "@capacitor/cli": "6.1.2",
+              "@capacitor/android": "6.1.2"
+            }
+          }
+          EOF
+
+          npm install --no-audit --no-fund
+
+          mkdir -p www
+          cp "$SRC_HTML" www/index.html
+
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.thetradingticks.terminal",
+            "appName": "IST Alpha Terminal",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https",
+              "cleartext": true
+            }
+          }
+          EOF
+
+          npx cap add android
+          npx cap copy android
+
+      - name: Fix Gradle Repositories & Properties
+        shell: bash
+        run: |
+          set -e
+          python3 - << 'PY'
+          from pathlib import Path
+          import re
+
+          build_gradle = Path("android/build.gradle")
+          if build_gradle.exists():
+              txt = build_gradle.read_text(encoding="utf-8")
+              txt = re.sub(
+                  r"classpath\s+['\"]com\.android\.tools\.build:gradle:[^'\"]+['\"]",
+                  "classpath 'com.android.tools.build:gradle:8.2.1'",
+                  txt
+              )
+              if "mavenCentral()" not in txt:
+                  txt = txt.replace("google()", "google()\n        mavenCentral()")
+              build_gradle.write_text(txt, encoding="utf-8")
+
+          vars_gradle = Path("android/variables.gradle")
+          if vars_gradle.exists():
+              vtxt = vars_gradle.read_text(encoding="utf-8")
+              vtxt = re.sub(
+                  r"gradleVersion\s*=\s*['\"][^'\"]+['\"]",
+                  "gradleVersion = '8.2.1'",
+                  vtxt
+              )
+              vars_gradle.write_text(vtxt, encoding="utf-8")
+
+          gradle_props = Path("android/gradle.properties")
+          props = gradle_props.read_text(encoding="utf-8") if gradle_props.exists() else ""
+          for line in [
+              "org.gradle.jvmargs=-Xmx2560m -Dfile.encoding=UTF-8",
+              "android.useAndroidX=true",
+              "android.jetifier.enabled=true"
+          ]:
+              key = line.split("=")[0]
+              if key not in props:
+                  props += "\n" + line
+          gradle_props.write_text(props.strip() + "\n", encoding="utf-8")
+          print("Updated Gradle config cleanly")
+          PY
+
+      - name: Enable Network & WebView Permissions
+        shell: bash
+        run: |
+          set -e
+          python3 - << 'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          txt = manifest.read_text(encoding="utf-8")
+
+          if "android.permission.INTERNET" not in txt:
+              txt = txt.replace(
+                  "<application",
+                  '<uses-permission android:name="android.permission.INTERNET" />\n\n    <application',
+                  1
+              )
+
+          if "android:usesCleartextTraffic=" not in txt:
+              txt = re.sub(
+                  r'<application\b',
+                  '<application android:usesCleartextTraffic="true"',
+                  txt,
+                  count=1
+              )
+
+          manifest.write_text(txt, encoding="utf-8")
+          print("Updated AndroidManifest.xml safely")
+          PY
+
+      - name: Inject Native Android TTS Bridge
+        shell: bash
+        run: |
+          set -e
+          MAIN_JAVA="android/app/src/main/java/com/thetradingticks/terminal/MainActivity.java"
+          if [ ! -f "$MAIN_JAVA" ]; then
+            MAIN_JAVA=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          fi
+          echo "Patching: $MAIN_JAVA"
+
+          cat > "$MAIN_JAVA" << 'EOF'
+          package com.thetradingticks.terminal;
+
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
+          import android.speech.tts.Voice;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
+          import com.getcapacitor.BridgeActivity;
+          import java.util.ArrayDeque;
+          import java.util.Deque;
+          import java.util.Locale;
+          import java.util.Set;
+
+          public class MainActivity extends BridgeActivity {
+              private TextToSpeech tts;
+              private boolean ttsReady = false;
+              private boolean isSpeaking = false;
+              private final Deque<String> speechQueue = new ArrayDeque<>();
+              private boolean welcomeSpoken = false;
+              private Voice hindiVoice = null;
+              private Voice englishVoice = null;
+              private boolean triedFallbackEngine = false;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  attachBridge();
+                  initTts(true);
+                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 600);
+                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 1800);
+              }
+
+              private void initTts(boolean preferGoogle) {
+                  TextToSpeech.OnInitListener listener = status -> {
+                      if (status == TextToSpeech.SUCCESS) {
+                          selectVoices();
+                          tts.setSpeechRate(1.0f);
+                          tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                              @Override public void onStart(String utteranceId) { isSpeaking = true; }
+                              @Override public void onDone(String utteranceId) {
+                                  runOnUiThread(() -> { isSpeaking = false; playNext(); });
+                              }
+                              @Override public void onError(String utteranceId) {
+                                  runOnUiThread(() -> { isSpeaking = false; playNext(); });
+                              }
+                          });
+                          ttsReady = true;
+                          if (!welcomeSpoken) {
+                              welcomeSpoken = true;
+                              enqueueInternal("Welcome to The Trading Ticks.", true);
+                          } else {
+                              playNext();
+                          }
+                      } else if (preferGoogle && !triedFallbackEngine) {
+                          triedFallbackEngine = true;
+                          initTts(false);
+                      }
+                  };
+                  if (preferGoogle) {
+                      tts = new TextToSpeech(this, listener, "com.google.android.tts");
+                  } else {
+                      tts = new TextToSpeech(this, listener);
+                  }
+              }
+
+              private void selectVoices() {
+                  if (tts == null) return;
+                  try {
+                      Set<Voice> voices = tts.getVoices();
+                      if (voices != null) {
+                          for (Voice v : voices) {
+                              Locale loc = v.getLocale();
+                              if (loc == null) continue;
+                              if ("hi".equalsIgnoreCase(loc.getLanguage())) {
+                                  if (hindiVoice == null || "IN".equalsIgnoreCase(loc.getCountry())) {
+                                      hindiVoice = v;
+                                  }
+                              } else if ("en".equalsIgnoreCase(loc.getLanguage()) && "IN".equalsIgnoreCase(loc.getCountry())) {
+                                  englishVoice = v;
+                              }
+                          }
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              private boolean containsHindi(String text) {
+                  for (int i = 0; i < text.length(); i++) {
+                      char c = text.charAt(i);
+                      if (c >= '\u0900' && c <= '\u097F') return true;
+                  }
+                  return false;
+              }
+
+              private void applyVoiceForText(String text) {
+                  if (tts == null) return;
+                  if (containsHindi(text)) {
+                      if (hindiVoice != null) tts.setVoice(hindiVoice);
+                      else tts.setLanguage(new Locale("hi", "IN"));
+                  } else {
+                      if (englishVoice != null) tts.setVoice(englishVoice);
+                      else tts.setLanguage(new Locale("en", "IN"));
+                  }
+              }
+
+              private void attachBridge() {
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      WebSettings ws = this.bridge.getWebView().getSettings();
+                      ws.setJavaScriptEnabled(true);
+                      ws.setDomStorageEnabled(true);
+                      ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                      this.bridge.getWebView().addJavascriptInterface(new TtsBridge(), "AndroidTTS");
+                  }
+              }
+
+              private void enqueueInternal(String text, boolean flush) {
+                  if (text == null) return;
+                  String clean = text.trim();
+                  if (clean.isEmpty()) return;
+                  if (flush) {
+                      speechQueue.clear();
+                      isSpeaking = false;
+                      if (tts != null) tts.stop();
+                  }
+                  speechQueue.addLast(clean);
+                  if (ttsReady && !isSpeaking) playNext();
+              }
+
+              private void playNext() {
+                  if (!ttsReady || tts == null || isSpeaking) return;
+                  String next = speechQueue.pollFirst();
+                  if (next == null) return;
+                  isSpeaking = true;
+                  applyVoiceForText(next);
+                  Bundle params = new Bundle();
+                  params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+                  int r = tts.speak(next, TextToSpeech.QUEUE_FLUSH, params, "ttt_" + System.nanoTime());
+                  if (r != TextToSpeech.SUCCESS) {
+                      isSpeaking = false;
+                      playNext();
+                  }
+              }
+
+              public class TtsBridge {
+                  @JavascriptInterface public void speak(String text) { runOnUiThread(() -> enqueueInternal(text, false)); }
+                  @JavascriptInterface public void speakNow(String text) { runOnUiThread(() -> enqueueInternal(text, true)); }
+                  @JavascriptInterface public void stop() {
+                      runOnUiThread(() -> { speechQueue.clear(); isSpeaking = false; if (tts != null) tts.stop(); });
+                  }
+                  @JavascriptInterface public boolean isAvailable() { return ttsReady; }
+              }
+
+              @Override
+              public void onDestroy() {
+                  speechQueue.clear();
+                  if (tts != null) { tts.stop(); tts.shutdown(); }
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+      - name: Hook HTML Voice to AndroidTTS & Sync
+        shell: bash
+        run: |
+          set -e
+          python3 - << 'PY'
+          from pathlib import Path
+
+          p = Path("www/index.html")
+          html = p.read_text(encoding="utf-8", errors="ignore")
+
+          hook = """
+          <script>
+          (function(){
+            var spoken = new Set();
+
+            function cleanText(t){
+              return String(t || "")
+                .replace(/<[^>]*>/g, " ")
+                .replace(/\\s+/g, " ")
+                .trim();
+            }
+
+            function collectAllItems(){
+              var selectors = [
+                ".news", "#news", ".news-box", ".ticker",
+                "[class*='news']", "[class*='wire']", "[class*='feed']",
+                "[class*='setup']", "[class*='smc']", "[class*='trade']",
+                "[class*='headline']", "[class*='alert']", "[class*='card']",
+                "article", "li", "tr", "p", "div"
+              ];
+              var els = Array.from(document.querySelectorAll(selectors.join(",")));
+              var items = [];
+              for(var i = 0; i < els.length; i++){
+                var el = els[i];
+                if(el.id === "ttt-read-all-btn") continue;
+                var txt = cleanText(el.innerText);
+                if(txt.length >= 16 && txt.length <= 420 && txt.indexOf("READ ALL NEWS") === -1){
+                  var parts = txt.split(/(?<=[.!?।])\\s+|\\s{2,}/);
+                  for(var k = 0; k < parts.length; k++){
+                    var seg = cleanText(parts[k]).slice(0, 220);
+                    if(seg.length >= 16 && items.indexOf(seg) === -1){
+                      items.push(seg);
+                      if(items.length >= 18) break;
+                    }
+                  }
+                  if(items.length >= 18) break;
+                }
+              }
+              return items;
+            }
+
+            function speakItems(items, flushFirst){
+              if(!window.AndroidTTS || typeof window.AndroidTTS.speak !== "function") return false;
+              var list = Array.isArray(items) ? items : [items];
+              var sent = 0;
+              for(var i = 0; i < list.length; i++){
+                var c = cleanText(list[i]);
+                if(!c) continue;
+                if(i === 0 && flushFirst && typeof window.AndroidTTS.speakNow === "function"){
+                  window.AndroidTTS.speakNow(c.slice(0, 240));
+                } else {
+                  window.AndroidTTS.speak(c.slice(0, 240));
+                }
+                sent++;
+              }
+              return sent > 0;
+            }
+
+            window.tttNativeSpeak = function(t, force){ return speakItems([t], !!force); };
+            if(window.speechSynthesis){
+              try {
+                window.speechSynthesis.speak = function(utt){
+                  speakItems([utt && utt.text ? utt.text : ""], false);
+                };
+              } catch(e) {}
+            }
+
+            function runAutoCycle(forceAll){
+              var items = collectAllItems();
+              var fresh = [];
+              for(var i = 0; i < items.length; i++){
+                var key = items[i].slice(0, 85);
+                if(forceAll || !spoken.has(key)){
+                  spoken.add(key);
+                  fresh.push(items[i]);
+                }
+              }
+              if(spoken.size > 300) spoken.clear();
+              if(fresh.length){
+                speakItems(fresh.slice(0, 8), !!forceAll);
+              } else if(forceAll && items.length){
+                speakItems(items.slice(0, 6), true);
+              }
+            }
+
+            function mountButton(){
+              if(document.getElementById("ttt-read-all-btn")) return;
+              var btn = document.createElement("button");
+              btn.id = "ttt-read-all-btn";
+              btn.type = "button";
+              btn.textContent = "READ ALL NEWS";
+              btn.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#0f172a;color:#4ade80;border:1px solid #4ade80;border-radius:999px;padding:7px 13px;font-size:12px;font-weight:700;";
+              btn.addEventListener("click", function(e){
+                e.preventDefault();
+                e.stopPropagation();
+                runAutoCycle(true);
+              }, true);
+              (document.body || document.documentElement).appendChild(btn);
+            }
+
+            window.addEventListener("DOMContentLoaded", mountButton);
+            window.addEventListener("load", function(){
+              mountButton();
+              setTimeout(function(){ runAutoCycle(false); }, 4000);
+              setInterval(function(){ runAutoCycle(false); }, 25000);
+            });
+          })();
+          </script>
+          """
+
+          if "runAutoCycle" not in html:
+            if "</body>" in html:
+              html = html.replace("</body>", hook + "\n</body>", 1)
+            else:
+              html += hook
+            p.write_text(html, encoding="utf-8")
+            print("Patched www/index.html with auto-cycle news & setup reader")
+          PY
+          npx cap copy android
+
+      - name: Build Debug APK
+        shell: bash
+        run: |
+          set -e
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-v52
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
