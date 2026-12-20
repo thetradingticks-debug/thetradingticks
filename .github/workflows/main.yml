@@ -19,8 +19,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK env
+        shell: bash
+        run: |
+          set -e
+          SDK_DIR="/usr/local/lib/android/sdk"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "$SDK_DIR/platform-tools:$SDK_DIR/cmdline-tools/latest/bin:$SDK_DIR/cmdline-tools/bin" >> "$GITHUB_PATH"
+          if [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+          fi
 
       - name: Prepare web assets & Capacitor
         shell: bash
@@ -28,8 +37,25 @@ jobs:
           set -e
           mkdir -p www Androidrun/app/src/main/assets/public
 
-          SRC_HTML="./The_Trading_Ticks_News_v52_FINAL_VERIFIED.html"
-          [ -f "$SRC_HTML" ] || SRC_HTML="./Trading_ticks_news_v52_final_verified.html"
+          SRC_HTML=""
+          for f in \
+            "./The_Trading_Ticks_News_v52_FINAL_VERIFIED.html" \
+            "./Trading_ticks_news_v52_final_verified.html" \
+            "./the_trading_ticks_news_v52_final_verified.html"
+          do
+            if [ -f "$f" ]; then
+              SRC_HTML="$f"
+              break
+            fi
+          done
+
+          if [ -z "$SRC_HTML" ]; then
+            echo "ERROR: v52 HTML file not found in repo root!"
+            ls -la
+            exit 1
+          fi
+
+          echo "Using HTML file: $SRC_HTML"
           cp "$SRC_HTML" www/index.html
           cp "$SRC_HTML" Androidrun/app/src/main/assets/public/index.html
 
@@ -41,17 +67,16 @@ jobs:
           }
           EOF
 
-          if [ -d "android" ]; then
+          if [ -d "android" ] && [ -f "package.json" ]; then
             npx cap copy android
           elif [ -d "Androidrun/app" ]; then
-            echo "Using existing Androidrun project"
-          else
-            npx cap add android --app-id com.thetradingticks.terminal --app-name "IST Alpha Terminal"
+            echo "Using existing Androidrun project directly"
           fi
 
       - name: Build Debug APK
         shell: bash
         run: |
+          set -e
           cd Androidrun
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
@@ -61,3 +86,4 @@ jobs:
         with:
           name: app-debug
           path: Androidrun/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
