@@ -79,6 +79,8 @@ jobs:
           package com.thetradingticks.terminal;
 
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.speech.tts.TextToSpeech;
           import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
@@ -87,6 +89,7 @@ jobs:
           public class MainActivity extends BridgeActivity {
               private TextToSpeech tts;
               private boolean ttsReady = false;
+              private String pendingText = null;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
@@ -98,30 +101,43 @@ jobs:
                           if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
                               tts.setLanguage(Locale.US);
                           }
+                          tts.setSpeechRate(1.0f);
                           ttsReady = true;
+
+                          if (pendingText != null && !pendingText.isEmpty()) {
+                              tts.speak(pendingText, TextToSpeech.QUEUE_FLUSH, null, "ttt_auto");
+                              pendingText = null;
+                          } else {
+                              tts.speak("IST Alpha Terminal ready", TextToSpeech.QUEUE_FLUSH, null, "ttt_boot");
+                          }
                       }
                   });
 
-                  if (this.bridge != null && this.bridge.getWebView() != null) {
-                      this.bridge.getWebView().post(() ->
-                          this.bridge.getWebView().addJavascriptInterface(new TtsBridge(), "AndroidTTS")
-                      );
-                  }
+                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                      if (this.bridge != null && this.bridge.getWebView() != null) {
+                          this.bridge.getWebView().addJavascriptInterface(new TtsBridge(), "AndroidTTS");
+                      }
+                  }, 800);
               }
 
               public class TtsBridge {
                   @JavascriptInterface
                   public void speak(String text) {
-                      if (ttsReady && tts != null && text != null && !text.isEmpty()) {
-                          tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ttt_utt");
-                      }
+                      if (text == null || text.trim().isEmpty()) return;
+                      runOnUiThread(() -> {
+                          if (ttsReady && tts != null) {
+                              tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ttt_utt");
+                          } else {
+                              pendingText = text;
+                          }
+                      });
                   }
 
                   @JavascriptInterface
                   public void stop() {
-                      if (tts != null) {
-                          tts.stop();
-                      }
+                      runOnUiThread(() -> {
+                          if (tts != null) tts.stop();
+                      });
                   }
 
                   @JavascriptInterface
