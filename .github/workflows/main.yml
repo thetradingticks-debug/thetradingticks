@@ -325,17 +325,30 @@ jobs:
               var selectors = [
                 ".news", "#news", ".news-box", ".ticker",
                 "[class*='news']", "[class*='wire']", "[class*='feed']",
-                "[class*='headline']", "article", "li"
+                "[class*='headline']", "[class*='alert']", "[class*='card']",
+                "article", "li", "tr", "p", "div"
               ];
               var els = Array.from(document.querySelectorAll(selectors.join(",")));
               var items = [];
               for(var i = 0; i < els.length; i++){
                 var el = els[i];
                 if(el.id === "ttt-read-all-btn") continue;
+                if(el.children && el.children.length > 6) continue;
                 var txt = cleanText(el.innerText);
-                if(txt.length >= 22 && txt.length <= 260){
+                if(txt.length >= 18 && txt.length <= 260 && txt.indexOf("READ ALL NEWS") === -1){
                   if(items.indexOf(txt) === -1) items.push(txt);
-                  if(items.length >= 12) break;
+                  if(items.length >= 15) break;
+                }
+              }
+              if(!items.length){
+                var bodyTxt = cleanText(document.body ? document.body.innerText : "");
+                var parts = bodyTxt.split(/\\s{2,}|\\s*\\|\\s*|\\s*•\\s*/);
+                for(var j = 0; j < parts.length; j++){
+                  var pt = cleanText(parts[j]);
+                  if(pt.length >= 14 && pt.length <= 220 && pt.indexOf("READ ALL NEWS") === -1){
+                    if(items.indexOf(pt) === -1) items.push(pt);
+                    if(items.length >= 10) break;
+                  }
                 }
               }
               return items;
@@ -381,11 +394,14 @@ jobs:
                   fresh.push(items[i]);
                 }
               }
-              if(spoken.size > 200) spoken.clear();
+              if(spoken.size > 250) spoken.clear();
               if(fresh.length){
                 speakItems(fresh, !!forceAll);
-              } else if(forceAll){
-                speakItems(["मार्केट न्यूज़ लिस्ट खाली है।"], true);
+              } else if(items.length){
+                speakItems(items.slice(0, 5), !!forceAll);
+              } else {
+                var fallback = cleanText(document.title) || "IST Alpha Terminal live hai.";
+                speakItems([fallback], true);
               }
             }
 
