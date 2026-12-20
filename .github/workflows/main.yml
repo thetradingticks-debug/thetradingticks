@@ -292,9 +292,8 @@ jobs:
           hook = """
           <script>
           (function(){
-            var spokenKeys = new Set();
-            var lastNewsSnapshot = "";
-            var userUnlocked = false;
+            var lastSpoken = "";
+            var lastTime = 0;
 
             function cleanText(t){
               return String(t || "")
@@ -303,97 +302,72 @@ jobs:
                 .trim();
             }
 
-            function hasNative(){
-              return !!(window.AndroidTTS && typeof window.AndroidTTS.speak === "function");
+            function nativeBridge(){
+              return window.AndroidTTS || null;
             }
 
-            function splitChunks(text){
-              var clean = cleanText(text);
-              if(!clean) return [];
-              var out = [];
-              var raw = clean.match(/.{1,180}(\\s|$)/g) || [clean];
-              for(var i = 0; i < Math.min(raw.length, 3); i++){
-                var part = raw[i].trim();
-                if(part) out.push(part);
-              }
-              return out;
+            function setStatus(msg){
+              var el = document.getElementById("ttt-tts-badge");
+              if(el) el.textContent = msg;
             }
 
-            function nativeSpeak(text, opts){
-              opts = opts || {};
+            function directSpeak(text, immediate){
               var clean = cleanText(text);
-              if(!clean || clean.length < 4) return false;
-              var key = clean.slice(0, 110);
-              if(!opts.force && spokenKeys.has(key)) return true;
-              spokenKeys.add(key);
-              if(spokenKeys.size > 120) spokenKeys.clear();
+              if(!clean) return false;
+              var now = Date.now();
+              if(!immediate && clean === lastSpoken && (now - lastTime) < 2500) return true;
+              lastSpoken = clean;
+              lastTime = now;
 
-              if(hasNative()){
-                try {
-                  var chunks = splitChunks(clean);
-                  chunks.forEach(function(ch, idx){
-                    if(opts.flush && idx === 0 && typeof window.AndroidTTS.speakNow === "function"){
-                      window.AndroidTTS.speakNow(ch);
-                    } else {
-                      window.AndroidTTS.speak(ch);
-                    }
-                  });
-                  updateBadge("TTS: ON");
-                  return true;
-                } catch(e) {}
+              var br = nativeBridge();
+              if(!br){
+                setStatus("TTS: NO-BRIDGE");
+                return false;
               }
-              return false;
+              try {
+                var chunk = clean.slice(0, 320);
+                if(immediate && typeof br.speakNow === "function"){
+                  br.speakNow(chunk);
+                } else if(typeof br.speak === "function"){
+                  br.speak(chunk);
+                } else {
+                  setStatus("TTS: NO-FN");
+                  return false;
+                }
+                setStatus("TTS: SPOKE");
+                return true;
+              } catch(err){
+                setStatus("TTS: ERR");
+                return false;
+              }
             }
 
             window.tttNativeSpeak = function(t, force){
-              return nativeSpeak(t, { force: !!force, flush: !!force });
+              return directSpeak(t, force !== false);
             };
 
             if(window.speechSynthesis){
-              var origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
-              window.speechSynthesis.speak = function(utterance){
-                var txt = utterance && utterance.text ? utterance.text : "";
-                if(nativeSpeak(txt, { force: true, flush: false })) return;
-                return origSpeak(utterance);
-              };
+              try {
+                window.speechSynthesis.speak = function(utt){
+                  var txt = utt && utt.text ? utt.text : "";
+                  directSpeak(txt, true);
+                };
+              } catch(e) {}
             }
 
-            function extractBottomNews(){
-              var selectors = [
-                ".news", "#news", ".news-box", ".ticker",
-                "[class*='news']", "[class*='wire']", "[class*='feed']",
-                "[class*='headline']", "[class*='alert']", "article", "li", "tr"
-              ];
-              var els = Array.from(document.querySelectorAll(selectors.join(",")));
-              var lines = [];
-              for(var i = els.length - 1; i >= 0; i--){
-                var el = els[i];
-                if(el.id === "ttt-tts-badge") continue;
-                var r = el.getBoundingClientRect();
-                if(r.height < 14 || r.width < 40) continue;
-                var txt = cleanText(el.innerText);
-                if(txt.length >= 18 && txt.length <= 280){
-                  if(lines.indexOf(txt) === -1) lines.push(txt);
-                  if(lines.length >= 2) break;
-                }
+            function grabReadableText(target){
+              if(target && target !== document.body){
+                var box = target.closest("button, [role='button'], .card, .panel, .box, .news-item, tr, article, section");
+                var t = cleanText(box ? box.innerText : target.innerText);
+                if(t && t.length >= 4 && t.length <= 320) return t;
               }
-              return lines.join(". ");
-            }
-
-            function speakLatestNews(force){
-              var news = extractBottomNews();
-              if(news && news !== lastNewsSnapshot){
-                lastNewsSnapshot = news;
-                nativeSpeak("न्यूज़ अपडेट: " + news, { force: !!force, flush: false });
-              } else if(force){
-                nativeSpeak(news || "मार्केट न्यूज़ लाइव है।", { force: true, flush: true });
-              }
-            }
-
-            function updateBadge(label){
-              var b = document.getElementById("ttt-tts-badge");
-              if(!b) return;
-              b.textContent = label;
+              var bodyTxt = cleanText(document.body ? document.body.innerText : "");
+              if(!bodyTxt) return "";
+              var lines = bodyTxt.split(/(?<=[.!?।])\\s+|\\s{2,}/).filter(function(x){
+                x = x.trim();
+                return x.length >= 18 && x.indexOf("TTS:") === -1;
+              });
+              return lines.slice(0, 2).join(". ").slice(0, 300);
             }
 
             function mountBadge(){
@@ -401,44 +375,42 @@ jobs:
               var b = document.createElement("button");
               b.id = "ttt-tts-badge";
               b.type = "button";
-              b.textContent = hasNative() ? "TTS: READY" : "TTS: WAIT";
-              b.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:999999;background:#111827;color:#34d399;border:1px solid #34d399;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;opacity:0.92;";
+              b.textContent = nativeBridge() ? "TTS: READY" : "TTS: WAIT";
+              b.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#0f172a;color:#4ade80;border:1px solid #4ade80;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;";
               b.addEventListener("click", function(e){
+                e.preventDefault();
                 e.stopPropagation();
-                userUnlocked = true;
-                speakLatestNews(true);
-              });
-              document.body.appendChild(b);
+                var sample = grabReadableText(null) || "Test voice from IST Alpha Terminal.";
+                directSpeak(sample, true);
+              }, true);
+              (document.body || document.documentElement).appendChild(b);
             }
 
+            window.addEventListener("DOMContentLoaded", mountBadge);
             window.addEventListener("load", function(){
               mountBadge();
-              var tries = 0;
-              var poll = setInterval(function(){
-                tries++;
-                updateBadge(hasNative() ? "TTS: READY" : "TTS: WAIT");
-                if(hasNative() || tries > 20) clearInterval(poll);
-              }, 500);
-
-              setTimeout(function(){ speakLatestNews(true); }, 3200);
-              setTimeout(function(){ speakLatestNews(false); }, 9000);
-
-              var obs = new MutationObserver(function(){
-                clearTimeout(window.__tttObsTimer);
-                window.__tttObsTimer = setTimeout(function(){
-                  speakLatestNews(false);
-                }, 1800);
-              });
-              obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+              setTimeout(function(){
+                var first = grabReadableText(null);
+                if(first) directSpeak(first, false);
+              }, 3500);
             });
 
-            document.addEventListener("click", function(e){
-              userUnlocked = true;
-              var btn = e.target && e.target.closest("button");
-              if(!btn || btn.id === "ttt-tts-badge") return;
-              var label = (btn.innerText || "").toLowerCase();
-              if(label.indexOf("test") !== -1 || label.indexOf("speak") !== -1 || label.indexOf("voice") !== -1 || label.indexOf("summary") !== -1 || label.indexOf("read") !== -1){
-                setTimeout(function(){ speakLatestNews(true); }, 150);
+            document.addEventListener("pointerdown", function(e){
+              var target = e.target;
+              if(!target || target.id === "ttt-tts-badge") return;
+              var label = cleanText(target.innerText || "").toLowerCase();
+              if(
+                target.closest("button, [role='button']") ||
+                label.indexOf("summary") !== -1 ||
+                label.indexOf("setup") !== -1 ||
+                label.indexOf("news") !== -1 ||
+                label.indexOf("speak") !== -1 ||
+                label.indexOf("test") !== -1
+              ){
+                setTimeout(function(){
+                  var txt = grabReadableText(target);
+                  if(txt) directSpeak(txt, true);
+                }, 250);
               }
             }, true);
           })();
@@ -451,7 +423,7 @@ jobs:
             else:
               html += hook
             p.write_text(html, encoding="utf-8")
-            print("Patched www/index.html")
+            print("Patched www/index.html with direct bridge hook")
           PY
           npx cap copy android
 
