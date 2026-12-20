@@ -58,12 +58,44 @@ jobs:
           {
             "appId": "com.thetradingticks.terminal",
             "appName": "IST Alpha Terminal",
-            "webDir": "www"
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https",
+              "cleartext": true
+            }
           }
           EOF
 
           npx cap add android
           npx cap copy android
+
+      - name: Enable Network & WebView Permissions
+        shell: bash
+        run: |
+          set -e
+          python3 - << 'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          txt = manifest.read_text(encoding="utf-8")
+
+          if "android.permission.INTERNET" not in txt:
+              txt = txt.replace(
+                  "<application",
+                  '<uses-permission android:name="android.permission.INTERNET" />\n    <application',
+                  1
+              )
+
+          if "android:usesCleartextTraffic=" not in txt:
+              txt = txt.replace(
+                  "<application",
+                  '<application android:usesCleartextTraffic="true"',
+                  1
+              )
+
+          manifest.write_text(txt, encoding="utf-8")
+          print("Updated AndroidManifest.xml")
+          PY
 
       - name: Inject Native Android TTS Bridge
         shell: bash
@@ -83,6 +115,7 @@ jobs:
           import android.os.Looper;
           import android.speech.tts.TextToSpeech;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
           import com.getcapacitor.BridgeActivity;
           import java.util.Locale;
 
@@ -90,6 +123,7 @@ jobs:
               private TextToSpeech tts;
               private boolean ttsReady = false;
               private String pendingText = null;
+              private boolean welcomeSpoken = false;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
@@ -104,20 +138,27 @@ jobs:
                           tts.setSpeechRate(1.0f);
                           ttsReady = true;
 
+                          if (!welcomeSpoken) {
+                              welcomeSpoken = true;
+                              tts.speak("Welcome to The Trading Ticks.", TextToSpeech.QUEUE_FLUSH, null, "ttt_welcome");
+                          }
+
                           if (pendingText != null && !pendingText.isEmpty()) {
-                              tts.speak(pendingText, TextToSpeech.QUEUE_FLUSH, null, "ttt_auto");
+                              tts.speak(pendingText, TextToSpeech.QUEUE_ADD, null, "ttt_pending");
                               pendingText = null;
-                          } else {
-                              tts.speak("IST Alpha Terminal ready", TextToSpeech.QUEUE_FLUSH, null, "ttt_boot");
                           }
                       }
                   });
 
                   new Handler(Looper.getMainLooper()).postDelayed(() -> {
                       if (this.bridge != null && this.bridge.getWebView() != null) {
+                          WebSettings ws = this.bridge.getWebView().getSettings();
+                          ws.setJavaScriptEnabled(true);
+                          ws.setDomStorageEnabled(true);
+                          ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
                           this.bridge.getWebView().addJavascriptInterface(new TtsBridge(), "AndroidTTS");
                       }
-                  }, 800);
+                  }, 600);
               }
 
               public class TtsBridge {
@@ -156,6 +197,112 @@ jobs:
               }
           }
           EOF
+
+      - name: Hook HTML Voice to AndroidTTS & Sync
+        shell: bash
+        run: |
+          set -e
+          python3 - << 'PY'
+          from pathlib import Path
+
+          p = Path("www/index.html")
+          html = p.read_text(encoding="utf-8", errors="ignore")
+
+          hook = """
+          <script>
+          (function(){
+            var lastSpoken = "";
+            var lastAt = 0;
+
+            function cleanText(t){
+              return String(t || "")
+                .replace(/<[^>]*>/g, " ")
+                .replace(/\\s+/g, " ")
+                .trim();
+            }
+
+            function nativeSpeak(text, force){
+              var clean = cleanText(text);
+              if(!clean) return false;
+              var now = Date.now();
+              if(!force && clean === lastSpoken && (now - lastAt) < 5000) return true;
+              lastSpoken = clean;
+              lastAt = now;
+
+              if(window.AndroidTTS && typeof window.AndroidTTS.speak === "function"){
+                try {
+                  window.AndroidTTS.speak(clean.slice(0, 600));
+                  return true;
+                } catch(e) {}
+              }
+              return false;
+            }
+
+            window.tttNativeSpeak = nativeSpeak;
+
+            if(window.speechSynthesis){
+              var origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+              window.speechSynthesis.speak = function(utterance){
+                var txt = utterance && utterance.text ? utterance.text : "";
+                if(nativeSpeak(txt, true)) return;
+                return origSpeak(utterance);
+              };
+            }
+
+            function collectNewsAndMarket(){
+              var newsEl = document.querySelector(".news, #news, .news-box, .ticker, [class*='news']");
+              var rows = Array.from(document.querySelectorAll("tr, .card, .ticker-row")).slice(0, 3);
+              var parts = [];
+              if(newsEl){
+                var nt = cleanText(newsEl.innerText).slice(0, 180);
+                if(nt) parts.push("न्यूज़: " + nt);
+              }
+              rows.forEach(function(r){
+                var rt = cleanText(r.innerText);
+                if(rt) parts.push(rt);
+              });
+              return parts.length ? parts.join(". ") : "Welcome to The Trading Ticks.";
+            }
+
+            function autoStartVoice(attempt){
+              attempt = attempt || 0;
+              var ready = window.AndroidTTS && typeof window.AndroidTTS.speak === "function";
+              if(ready){
+                setTimeout(function(){
+                  nativeSpeak("Welcome to The Trading Ticks. " + collectNewsAndMarket(), true);
+                }, 1600);
+                return;
+              }
+              if(attempt < 8){
+                setTimeout(function(){ autoStartVoice(attempt + 1); }, 900);
+              }
+            }
+
+            window.addEventListener("load", function(){
+              setTimeout(function(){ autoStartVoice(0); }, 1000);
+            });
+
+            document.addEventListener("click", function(e){
+              var btn = e.target && e.target.closest("button");
+              if(!btn) return;
+              var label = (btn.innerText || "").toLowerCase();
+              if(label.indexOf("test") !== -1 || label.indexOf("speak") !== -1 || label.indexOf("voice") !== -1 || label.indexOf("summary") !== -1){
+                setTimeout(function(){ nativeSpeak(collectNewsAndMarket(), true); }, 150);
+              }
+            }, true);
+          })();
+          </script>
+          """
+
+          if "tttNativeSpeak" not in html:
+            if "</body>" in html:
+              html = html.replace("</body>", hook + "\n</body>", 1)
+            else:
+              html += hook
+            p.write_text(html, encoding="utf-8")
+            print("Patched www/index.html")
+          PY
+          npx cap copy android
 
       - name: Build Debug APK
         shell: bash
