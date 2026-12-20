@@ -31,7 +31,7 @@ jobs:
           fi
           echo "Using HTML file: $HTML_FILE"
           cp "$HTML_FILE" www/index.html
-          npx cap init "IST Alpha Terminal" "com.thetradingticks.terminal" --web-dir=www
+          npx cap init "The_Trading_Ticks_News_v52_FINAL_VERIFIED" --web-dir=www
           npx cap add android
           npx cap sync android
 
