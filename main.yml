@@ -172,65 +172,79 @@ jobs:
           import android.os.Looper;
           import android.speech.tts.TextToSpeech;
           import android.speech.tts.UtteranceProgressListener;
+          import android.speech.tts.Voice;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import com.getcapacitor.BridgeActivity;
           import java.util.ArrayDeque;
           import java.util.Deque;
           import java.util.Locale;
+          import java.util.Set;
 
           public class MainActivity extends BridgeActivity {
               private TextToSpeech tts;
               private boolean ttsReady = false;
-              private boolean isSpeaking = false;
-              private final Deque<String> speechQueue = new ArrayDeque<>();
-              private boolean welcomeSpoken = false;
+              private final Deque<String> queue = new ArrayDeque<>();
+              private boolean welcomeDone = false;
+              private boolean fallbackTried = false;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-
                   attachBridge();
+                  initEngine(true);
+                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 700);
+                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 2000);
+              }
 
-                  tts = new TextToSpeech(this, status -> {
+              private void initEngine(boolean preferGoogle) {
+                  TextToSpeech.OnInitListener cb = status -> {
                       if (status == TextToSpeech.SUCCESS) {
-                          int res = tts.setLanguage(new Locale("hi", "IN"));
-                          if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                              tts.setLanguage(Locale.US);
-                          }
-                          tts.setSpeechRate(1.0f);
+                          lockHindiVoiceOnce();
+                          tts.setSpeechRate(0.95f);
+                          tts.setPitch(1.0f);
                           tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                              @Override public void onStart(String utteranceId) {
-                                  isSpeaking = true;
+                              @Override public void onStart(String id) {}
+                              @Override public void onDone(String id) {
+                                  runOnUiThread(() -> drainQueue(false));
                               }
-
-                              @Override public void onDone(String utteranceId) {
-                                  runOnUiThread(() -> {
-                                      isSpeaking = false;
-                                      playNext();
-                                  });
-                              }
-
-                              @Override public void onError(String utteranceId) {
-                                  runOnUiThread(() -> {
-                                      isSpeaking = false;
-                                      playNext();
-                                  });
+                              @Override public void onError(String id) {
+                                  runOnUiThread(() -> drainQueue(false));
                               }
                           });
                           ttsReady = true;
+                          if (!welcomeDone) {
+                              welcomeDone = true;
+                              speakChunk("Welcome to The Trading Ticks.", true);
+                          }
+                          drainQueue(false);
+                      } else if (preferGoogle && !fallbackTried) {
+                          fallbackTried = true;
+                          initEngine(false);
+                      }
+                  };
+                  tts = preferGoogle
+                      ? new TextToSpeech(this, cb, "com.google.android.tts")
+                      : new TextToSpeech(this, cb);
+              }
 
-                          if (!welcomeSpoken) {
-                              welcomeSpoken = true;
-                              enqueueInternal("Welcome to The Trading Ticks.", true);
-                          } else {
-                              playNext();
+              private void lockHindiVoiceOnce() {
+                  if (tts == null) return;
+                  try {
+                      int res = tts.setLanguage(new Locale("hi", "IN"));
+                      Set<Voice> voices = tts.getVoices();
+                      if (voices != null) {
+                          for (Voice v : voices) {
+                              if (v.getLocale() != null && "hi".equalsIgnoreCase(v.getLocale().getLanguage())) {
+                                  tts.setVoice(v);
+                                  return;
+                              }
                           }
                       }
-                  });
-
-                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 600);
-                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 1800);
+                      if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                          tts.setLanguage(new Locale("en", "IN"));
+                      }
+                  } catch (Exception ignored) {}
               }
 
               private void attachBridge() {
@@ -243,64 +257,47 @@ jobs:
                   }
               }
 
-              private void enqueueInternal(String text, boolean flush) {
+              private void speakChunk(String text, boolean flush) {
                   if (text == null) return;
-                  String clean = text.trim();
+                  String clean = text.replaceAll("[\\r\\n]+", " ").trim();
                   if (clean.isEmpty()) return;
                   if (flush) {
-                      speechQueue.clear();
-                      isSpeaking = false;
+                      queue.clear();
                       if (tts != null) tts.stop();
                   }
-                  speechQueue.addLast(clean);
-                  if (ttsReady && !isSpeaking) {
-                      playNext();
-                  }
+                  queue.addLast(clean);
+                  if (ttsReady) drainQueue(flush);
               }
 
-              private void playNext() {
-                  if (!ttsReady || tts == null || isSpeaking) return;
-                  String next = speechQueue.pollFirst();
+              private void drainQueue(boolean flushFirst) {
+                  if (!ttsReady || tts == null || queue.isEmpty()) return;
+                  String next = queue.pollFirst();
                   if (next == null) return;
-                  isSpeaking = true;
                   Bundle params = new Bundle();
                   params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
-                  int r = tts.speak(next, TextToSpeech.QUEUE_FLUSH, params, "ttt_" + System.nanoTime());
-                  if (r != TextToSpeech.SUCCESS) {
-                      isSpeaking = false;
-                      playNext();
-                  }
+                  int mode = flushFirst ? TextToSpeech.QUEUE_FLUSH : TextToSpeech.QUEUE_ADD;
+                  tts.speak(next, mode, params, "ttt_" + System.nanoTime());
               }
 
               public class TtsBridge {
-                  @JavascriptInterface
-                  public void speak(String text) {
-                      runOnUiThread(() -> enqueueInternal(text, false));
+                  @JavascriptInterface public void speak(String text) {
+                      runOnUiThread(() -> speakChunk(text, false));
                   }
-
-                  @JavascriptInterface
-                  public void speakNow(String text) {
-                      runOnUiThread(() -> enqueueInternal(text, true));
+                  @JavascriptInterface public void speakNow(String text) {
+                      runOnUiThread(() -> speakChunk(text, true));
                   }
-
-                  @JavascriptInterface
-                  public void stop() {
+                  @JavascriptInterface public void stop() {
                       runOnUiThread(() -> {
-                          speechQueue.clear();
-                          isSpeaking = false;
+                          queue.clear();
                           if (tts != null) tts.stop();
                       });
                   }
-
-                  @JavascriptInterface
-                  public boolean isAvailable() {
-                      return ttsReady;
-                  }
+                  @JavascriptInterface public boolean isAvailable() { return ttsReady; }
               }
 
               @Override
               public void onDestroy() {
-                  speechQueue.clear();
+                  queue.clear();
                   if (tts != null) {
                       tts.stop();
                       tts.shutdown();
@@ -323,100 +320,72 @@ jobs:
           hook = """
           <script>
           (function(){
-            var spoken = new Set();
+            var lastBatch = "";
+            var busyTimer = null;
 
-            function cleanText(t){
+            function clean(t){
               return String(t || "")
                 .replace(/<[^>]*>/g, " ")
+                .replace(/[^\\u0900-\\u097Fa-zA-Z0-9.,:%\\-–—/() ]+/g, " ")
                 .replace(/\\s+/g, " ")
                 .trim();
             }
 
-            function collectAllNews(){
-              var selectors = [
-                ".news", "#news", ".news-box", ".ticker",
-                "[class*='news']", "[class*='wire']", "[class*='feed']",
-                "[class*='headline']", "[class*='alert']", "[class*='card']",
-                "article", "li", "tr", "p", "div"
-              ];
-              var els = Array.from(document.querySelectorAll(selectors.join(",")));
-              var items = [];
-              for(var i = 0; i < els.length; i++){
-                var el = els[i];
+            function collectAll(){
+              // ऊपर (ticker/header), बीच (summary/setup), नीचे (news/feed) सबको कवर करें
+              var nodes = Array.from(document.querySelectorAll(
+                "marquee, .ticker, [class*='ticker'], .news, #news, [class*='news'], [class*='wire'], [class*='feed'], [class*='summary'], [class*='setup'], [class*='smc'], [class*='alert'], [class*='card'], article, li, tr"
+              ));
+              var out = [];
+              for(var i = 0; i < nodes.length; i++){
+                var el = nodes[i];
                 if(el.id === "ttt-read-all-btn") continue;
-                if(el.children && el.children.length > 6) continue;
-                var txt = cleanText(el.innerText);
-                if(txt.length >= 18 && txt.length <= 260 && txt.indexOf("READ ALL NEWS") === -1){
-                  if(items.indexOf(txt) === -1) items.push(txt);
-                  if(items.length >= 15) break;
+                var txt = clean(el.innerText);
+                if(txt.length >= 16 && txt.length <= 260 && txt.indexOf("READ ALL NEWS") === -1){
+                  if(out.indexOf(txt) === -1) out.push(txt);
+                  if(out.length >= 25) break;
                 }
               }
-              if(!items.length){
-                var bodyTxt = cleanText(document.body ? document.body.innerText : "");
-                var parts = bodyTxt.split(/\\s{2,}|\\s*\\|\\s*|\\s*•\\s*/);
-                for(var j = 0; j < parts.length; j++){
-                  var pt = cleanText(parts[j]);
-                  if(pt.length >= 14 && pt.length <= 220 && pt.indexOf("READ ALL NEWS") === -1){
-                    if(items.indexOf(pt) === -1) items.push(pt);
-                    if(items.length >= 10) break;
-                  }
-                }
-              }
-              return items;
+              return out;
             }
 
-            function speakItems(items, flushFirst){
-              if(!window.AndroidTTS || typeof window.AndroidTTS.speak !== "function") return false;
-              var list = Array.isArray(items) ? items : [items];
-              var sent = 0;
-              for(var i = 0; i < list.length; i++){
-                var c = cleanText(list[i]);
-                if(!c) continue;
-                if(i === 0 && flushFirst && typeof window.AndroidTTS.speakNow === "function"){
-                  window.AndroidTTS.speakNow(c.slice(0, 240));
+            function pushQueue(lines, flush){
+              if(!window.AndroidTTS || typeof window.AndroidTTS.speak !== "function") return;
+              for(var i = 0; i < lines.length; i++){
+                var s = clean(lines[i]).slice(0, 200);
+                if(!s) continue;
+                if(i === 0 && flush && typeof window.AndroidTTS.speakNow === "function"){
+                  window.AndroidTTS.speakNow(s);
                 } else {
-                  window.AndroidTTS.speak(c.slice(0, 240));
-                }
-                sent++;
-              }
-              return sent > 0;
-            }
-
-            window.tttNativeSpeak = function(t, force){
-              return speakItems([t], !!force);
-            };
-
-            if(window.speechSynthesis){
-              try {
-                window.speechSynthesis.speak = function(utt){
-                  var txt = utt && utt.text ? utt.text : "";
-                  speakItems([txt], false);
-                };
-              } catch(e) {}
-            }
-
-            function readAllNow(forceAll){
-              var items = collectAllNews();
-              var fresh = [];
-              for(var i = 0; i < items.length; i++){
-                var key = items[i].slice(0, 90);
-                if(forceAll || !spoken.has(key)){
-                  spoken.add(key);
-                  fresh.push(items[i]);
+                  window.AndroidTTS.speak(s);
                 }
               }
-              if(spoken.size > 250) spoken.clear();
-              if(fresh.length){
-                speakItems(fresh, !!forceAll);
-              } else if(items.length){
-                speakItems(items.slice(0, 5), !!forceAll);
-              } else {
-                var fallback = cleanText(document.title) || "IST Alpha Terminal live hai.";
-                speakItems([fallback], true);
-              }
             }
 
-            function mountButton(){
+            function runCycle(force){
+              var lines = collectAll();
+              if(!lines.length) return;
+              var sig = lines.slice(0, 5).join("|");
+              if(!force && sig === lastBatch) return;
+              lastBatch = sig;
+              pushQueue(lines, !!force);
+            }
+
+            // जिस भी चीज़ (समरी, कार्ड, न्यूज़, टिकर, बटन) पर क्लिक करो — तुरंत वही बोले
+            document.addEventListener("click", function(e){
+              var target = e.target;
+              if(!target) return;
+              if(target.id === "ttt-read-all-btn") return;
+              var box = target.closest("button, [role='button'], .card, [class*='card'], [class*='news'], [class*='ticker'], [class*='summary'], [class*='setup'], [class*='alert'], article, li, tr, section") || target;
+              var txt = clean(box.innerText);
+              if(txt.length >= 3){
+                // अगर लंबा ब्लॉक हो तो छोटे हिस्सों में बाँटकर पूरा बोले
+                var parts = txt.match(/.{1,180}(?:\s|$)/g) || [txt];
+                pushQueue(parts.slice(0, 8), true);
+              }
+            }, true);
+
+            function mountBtn(){
               if(document.getElementById("ttt-read-all-btn")) return;
               var btn = document.createElement("button");
               btn.id = "ttt-read-all-btn";
@@ -426,20 +395,17 @@ jobs:
               btn.addEventListener("click", function(e){
                 e.preventDefault();
                 e.stopPropagation();
-                readAllNow(true);
+                runCycle(true);
               }, true);
               (document.body || document.documentElement).appendChild(btn);
             }
 
-            window.addEventListener("DOMContentLoaded", mountButton);
+            window.addEventListener("DOMContentLoaded", mountBtn);
             window.addEventListener("load", function(){
-              mountButton();
-              setTimeout(function(){ readAllNow(false); }, 4500);
-              var obs = new MutationObserver(function(){
-                clearTimeout(window.__tttNewsDeb);
-                window.__tttNewsDeb = setTimeout(function(){ readAllNow(false); }, 2500);
-              });
-              obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+              mountBtn();
+              setTimeout(function(){ runCycle(false); }, 4500);
+              clearInterval(busyTimer);
+              busyTimer = setInterval(function(){ runCycle(false); }, 35000);
             });
           })();
           </script>
@@ -451,7 +417,7 @@ jobs:
             else:
               html += hook
             p.write_text(html, encoding="utf-8")
-            print("Patched www/index.html with queue news reader")
+            print("Patched www/index.html with click-to-speak + top/bottom news reader")
           PY
           npx cap copy android
 
