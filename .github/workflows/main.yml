@@ -160,6 +160,7 @@ jobs:
           import android.os.Handler;
           import android.os.Looper;
           import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import com.getcapacitor.BridgeActivity;
@@ -182,6 +183,15 @@ jobs:
                               tts.setLanguage(Locale.US);
                           }
                           tts.setSpeechRate(1.0f);
+                          tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                              @Override public void onStart(String utteranceId) {}
+                              @Override public void onDone(String utteranceId) {}
+                              @Override public void onError(String utteranceId) {
+                                  runOnUiThread(() -> {
+                                      if (tts != null) tts.stop();
+                                  });
+                              }
+                          });
                           ttsReady = true;
 
                           if (!welcomeSpoken) {
@@ -213,9 +223,19 @@ jobs:
                       if (text == null || text.trim().isEmpty()) return;
                       runOnUiThread(() -> {
                           if (ttsReady && tts != null) {
-                              tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ttt_utt");
+                              tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ttt_utt_" + System.currentTimeMillis());
                           } else {
-                              pendingText = text;
+                              pendingText = (pendingText == null) ? text : (pendingText + ". " + text);
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void speakNow(String text) {
+                      if (text == null || text.trim().isEmpty()) return;
+                      runOnUiThread(() -> {
+                          if (ttsReady && tts != null) {
+                              tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ttt_now_" + System.currentTimeMillis());
                           }
                       });
                   }
@@ -271,14 +291,20 @@ jobs:
               var clean = cleanText(text);
               if(!clean) return false;
               var now = Date.now();
-              if(!force && clean === lastSpoken && (now - lastAt) < 5000) return true;
+              if(!force && clean === lastSpoken && (now - lastAt) < 1200) return true;
               lastSpoken = clean;
               lastAt = now;
 
-              if(window.AndroidTTS && typeof window.AndroidTTS.speak === "function"){
+              if(window.AndroidTTS){
                 try {
-                  window.AndroidTTS.speak(clean.slice(0, 600));
-                  return true;
+                  if(force && typeof window.AndroidTTS.speakNow === "function"){
+                    window.AndroidTTS.speakNow(clean.slice(0, 600));
+                    return true;
+                  }
+                  if(typeof window.AndroidTTS.speak === "function"){
+                    window.AndroidTTS.speak(clean.slice(0, 600));
+                    return true;
+                  }
                 } catch(e) {}
               }
               return false;
@@ -290,7 +316,7 @@ jobs:
               var origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
               window.speechSynthesis.speak = function(utterance){
                 var txt = utterance && utterance.text ? utterance.text : "";
-                if(nativeSpeak(txt, true)) return;
+                if(nativeSpeak(txt, false)) return;
                 return origSpeak(utterance);
               };
             }
@@ -307,7 +333,7 @@ jobs:
                 var rt = cleanText(r.innerText);
                 if(rt) parts.push(rt);
               });
-              return parts.length ? parts.join(". ") : "Welcome to The Trading Ticks.";
+              return parts.length ? parts.join(". ") : "मार्केट टर्मिनल लाइव है।";
             }
 
             function autoStartVoice(attempt){
@@ -315,8 +341,8 @@ jobs:
               var ready = window.AndroidTTS && typeof window.AndroidTTS.speak === "function";
               if(ready){
                 setTimeout(function(){
-                  nativeSpeak("Welcome to The Trading Ticks. " + collectNewsAndMarket(), true);
-                }, 1600);
+                  nativeSpeak(collectNewsAndMarket(), false);
+                }, 2600);
                 return;
               }
               if(attempt < 8){
@@ -325,7 +351,7 @@ jobs:
             }
 
             window.addEventListener("load", function(){
-              setTimeout(function(){ autoStartVoice(0); }, 1000);
+              setTimeout(function(){ autoStartVoice(0); }, 1200);
             });
 
             document.addEventListener("click", function(e){
