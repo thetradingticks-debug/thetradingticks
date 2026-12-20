@@ -12,10 +12,7 @@ cat > capacitor.config.json << 'EOF'
 }
 EOF
 
-if [ -d "android" ]; then
-  npx cap copy android
-elif [ -d "Androidrun/app" ]; then
-  echo "Using existing Androidrun project directly"
-else
+if [ ! -d "android" ]; then
   npx cap add android --app-id com.thetradingticks.terminal --app-name "IST Alpha Terminal"
 fi
+npx cap copy android
