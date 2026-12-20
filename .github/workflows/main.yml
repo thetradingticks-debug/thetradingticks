@@ -164,17 +164,21 @@ jobs:
           import android.webkit.JavascriptInterface;
           import android.webkit.WebSettings;
           import com.getcapacitor.BridgeActivity;
+          import java.util.ArrayList;
+          import java.util.List;
           import java.util.Locale;
 
           public class MainActivity extends BridgeActivity {
               private TextToSpeech tts;
               private boolean ttsReady = false;
-              private String pendingText = null;
+              private final List<String> pendingQueue = new ArrayList<>();
               private boolean welcomeSpoken = false;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
+                  attachBridge();
 
                   tts = new TextToSpeech(this, status -> {
                       if (status == TextToSpeech.SUCCESS) {
@@ -199,43 +203,53 @@ jobs:
                               tts.speak("Welcome to The Trading Ticks.", TextToSpeech.QUEUE_FLUSH, null, "ttt_welcome");
                           }
 
-                          if (pendingText != null && !pendingText.isEmpty()) {
-                              tts.speak(pendingText, TextToSpeech.QUEUE_ADD, null, "ttt_pending");
-                              pendingText = null;
+                          for (String item : pendingQueue) {
+                              tts.speak(item, TextToSpeech.QUEUE_ADD, null, "ttt_q_" + System.nanoTime());
                           }
+                          pendingQueue.clear();
                       }
                   });
 
-                  new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                      if (this.bridge != null && this.bridge.getWebView() != null) {
-                          WebSettings ws = this.bridge.getWebView().getSettings();
-                          ws.setJavaScriptEnabled(true);
-                          ws.setDomStorageEnabled(true);
-                          ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-                          this.bridge.getWebView().addJavascriptInterface(new TtsBridge(), "AndroidTTS");
-                      }
-                  }, 600);
+                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 600);
+                  new Handler(Looper.getMainLooper()).postDelayed(this::attachBridge, 1800);
+              }
+
+              private void attachBridge() {
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      WebSettings ws = this.bridge.getWebView().getSettings();
+                      ws.setJavaScriptEnabled(true);
+                      ws.setDomStorageEnabled(true);
+                      ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                      this.bridge.getWebView().addJavascriptInterface(new TtsBridge(), "AndroidTTS");
+                  }
               }
 
               public class TtsBridge {
                   @JavascriptInterface
                   public void speak(String text) {
-                      if (text == null || text.trim().isEmpty()) return;
+                      if (text == null) return;
+                      String clean = text.trim();
+                      if (clean.isEmpty()) return;
                       runOnUiThread(() -> {
                           if (ttsReady && tts != null) {
-                              tts.speak(text, TextToSpeech.QUEUE_ADD, null, "ttt_utt_" + System.currentTimeMillis());
+                              tts.speak(clean, TextToSpeech.QUEUE_ADD, null, "ttt_utt_" + System.nanoTime());
                           } else {
-                              pendingText = (pendingText == null) ? text : (pendingText + ". " + text);
+                              pendingQueue.add(clean);
                           }
                       });
                   }
 
                   @JavascriptInterface
                   public void speakNow(String text) {
-                      if (text == null || text.trim().isEmpty()) return;
+                      if (text == null) return;
+                      String clean = text.trim();
+                      if (clean.isEmpty()) return;
                       runOnUiThread(() -> {
                           if (ttsReady && tts != null) {
-                              tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "ttt_now_" + System.currentTimeMillis());
+                              tts.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "ttt_now_" + System.nanoTime());
+                          } else {
+                              pendingQueue.clear();
+                              pendingQueue.add(clean);
                           }
                       });
                   }
@@ -243,6 +257,7 @@ jobs:
                   @JavascriptInterface
                   public void stop() {
                       runOnUiThread(() -> {
+                          pendingQueue.clear();
                           if (tts != null) tts.stop();
                       });
                   }
@@ -277,8 +292,9 @@ jobs:
           hook = """
           <script>
           (function(){
-            var lastSpoken = "";
-            var lastAt = 0;
+            var spokenKeys = new Set();
+            var lastNewsSnapshot = "";
+            var userUnlocked = false;
 
             function cleanText(t){
               return String(t || "")
@@ -287,79 +303,142 @@ jobs:
                 .trim();
             }
 
-            function nativeSpeak(text, force){
-              var clean = cleanText(text);
-              if(!clean) return false;
-              var now = Date.now();
-              if(!force && clean === lastSpoken && (now - lastAt) < 1200) return true;
-              lastSpoken = clean;
-              lastAt = now;
+            function hasNative(){
+              return !!(window.AndroidTTS && typeof window.AndroidTTS.speak === "function");
+            }
 
-              if(window.AndroidTTS){
+            function splitChunks(text){
+              var clean = cleanText(text);
+              if(!clean) return [];
+              var out = [];
+              var raw = clean.match(/.{1,180}(\\s|$)/g) || [clean];
+              for(var i = 0; i < Math.min(raw.length, 3); i++){
+                var part = raw[i].trim();
+                if(part) out.push(part);
+              }
+              return out;
+            }
+
+            function nativeSpeak(text, opts){
+              opts = opts || {};
+              var clean = cleanText(text);
+              if(!clean || clean.length < 4) return false;
+              var key = clean.slice(0, 110);
+              if(!opts.force && spokenKeys.has(key)) return true;
+              spokenKeys.add(key);
+              if(spokenKeys.size > 120) spokenKeys.clear();
+
+              if(hasNative()){
                 try {
-                  if(force && typeof window.AndroidTTS.speakNow === "function"){
-                    window.AndroidTTS.speakNow(clean.slice(0, 600));
-                    return true;
-                  }
-                  if(typeof window.AndroidTTS.speak === "function"){
-                    window.AndroidTTS.speak(clean.slice(0, 600));
-                    return true;
-                  }
+                  var chunks = splitChunks(clean);
+                  chunks.forEach(function(ch, idx){
+                    if(opts.flush && idx === 0 && typeof window.AndroidTTS.speakNow === "function"){
+                      window.AndroidTTS.speakNow(ch);
+                    } else {
+                      window.AndroidTTS.speak(ch);
+                    }
+                  });
+                  updateBadge("TTS: ON");
+                  return true;
                 } catch(e) {}
               }
               return false;
             }
 
-            window.tttNativeSpeak = nativeSpeak;
+            window.tttNativeSpeak = function(t, force){
+              return nativeSpeak(t, { force: !!force, flush: !!force });
+            };
 
             if(window.speechSynthesis){
               var origSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
               window.speechSynthesis.speak = function(utterance){
                 var txt = utterance && utterance.text ? utterance.text : "";
-                if(nativeSpeak(txt, false)) return;
+                if(nativeSpeak(txt, { force: true, flush: false })) return;
                 return origSpeak(utterance);
               };
             }
 
-            function collectNewsAndMarket(){
-              var newsEl = document.querySelector(".news, #news, .news-box, .ticker, [class*='news']");
-              var rows = Array.from(document.querySelectorAll("tr, .card, .ticker-row")).slice(0, 3);
-              var parts = [];
-              if(newsEl){
-                var nt = cleanText(newsEl.innerText).slice(0, 180);
-                if(nt) parts.push("न्यूज़: " + nt);
+            function extractBottomNews(){
+              var selectors = [
+                ".news", "#news", ".news-box", ".ticker",
+                "[class*='news']", "[class*='wire']", "[class*='feed']",
+                "[class*='headline']", "[class*='alert']", "article", "li", "tr"
+              ];
+              var els = Array.from(document.querySelectorAll(selectors.join(",")));
+              var lines = [];
+              for(var i = els.length - 1; i >= 0; i--){
+                var el = els[i];
+                if(el.id === "ttt-tts-badge") continue;
+                var r = el.getBoundingClientRect();
+                if(r.height < 14 || r.width < 40) continue;
+                var txt = cleanText(el.innerText);
+                if(txt.length >= 18 && txt.length <= 280){
+                  if(lines.indexOf(txt) === -1) lines.push(txt);
+                  if(lines.length >= 2) break;
+                }
               }
-              rows.forEach(function(r){
-                var rt = cleanText(r.innerText);
-                if(rt) parts.push(rt);
-              });
-              return parts.length ? parts.join(". ") : "मार्केट टर्मिनल लाइव है।";
+              return lines.join(". ");
             }
 
-            function autoStartVoice(attempt){
-              attempt = attempt || 0;
-              var ready = window.AndroidTTS && typeof window.AndroidTTS.speak === "function";
-              if(ready){
-                setTimeout(function(){
-                  nativeSpeak(collectNewsAndMarket(), false);
-                }, 2600);
-                return;
+            function speakLatestNews(force){
+              var news = extractBottomNews();
+              if(news && news !== lastNewsSnapshot){
+                lastNewsSnapshot = news;
+                nativeSpeak("न्यूज़ अपडेट: " + news, { force: !!force, flush: false });
+              } else if(force){
+                nativeSpeak(news || "मार्केट न्यूज़ लाइव है।", { force: true, flush: true });
               }
-              if(attempt < 8){
-                setTimeout(function(){ autoStartVoice(attempt + 1); }, 900);
-              }
+            }
+
+            function updateBadge(label){
+              var b = document.getElementById("ttt-tts-badge");
+              if(!b) return;
+              b.textContent = label;
+            }
+
+            function mountBadge(){
+              if(document.getElementById("ttt-tts-badge")) return;
+              var b = document.createElement("button");
+              b.id = "ttt-tts-badge";
+              b.type = "button";
+              b.textContent = hasNative() ? "TTS: READY" : "TTS: WAIT";
+              b.style.cssText = "position:fixed;right:10px;bottom:10px;z-index:999999;background:#111827;color:#34d399;border:1px solid #34d399;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;opacity:0.92;";
+              b.addEventListener("click", function(e){
+                e.stopPropagation();
+                userUnlocked = true;
+                speakLatestNews(true);
+              });
+              document.body.appendChild(b);
             }
 
             window.addEventListener("load", function(){
-              setTimeout(function(){ autoStartVoice(0); }, 1200);
+              mountBadge();
+              var tries = 0;
+              var poll = setInterval(function(){
+                tries++;
+                updateBadge(hasNative() ? "TTS: READY" : "TTS: WAIT");
+                if(hasNative() || tries > 20) clearInterval(poll);
+              }, 500);
+
+              setTimeout(function(){ speakLatestNews(true); }, 3200);
+              setTimeout(function(){ speakLatestNews(false); }, 9000);
+
+              var obs = new MutationObserver(function(){
+                clearTimeout(window.__tttObsTimer);
+                window.__tttObsTimer = setTimeout(function(){
+                  speakLatestNews(false);
+                }, 1800);
+              });
+              obs.observe(document.body, { childList: true, subtree: true, characterData: true });
             });
 
             document.addEventListener("click", function(e){
+              userUnlocked = true;
               var btn = e.target && e.target.closest("button");
-              if(!btn) return;
+              if(!btn || btn.id === "ttt-tts-badge") return;
               var label = (btn.innerText || "").toLowerCase();
-              if(label.indexOf("test") !== -1 || label.indexOf("speak") !== -1 || label.indexOf("voice") !== -1 || label.indexOf("summary") !== -1){
-                setTimeout(function(){ nativeSpeak(collectNewsAndMarket(), true); }, 150);
+              if(label.indexOf("test") !== -1 || label.indexOf("speak") !== -1 || label.indexOf("voice") !== -1 || label.indexOf("summary") !== -1 || label.indexOf("read") !== -1){
+                setTimeout(function(){ speakLatestNews(true); }, 150);
               }
             }, true);
           })();
